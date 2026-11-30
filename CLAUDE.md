@@ -44,7 +44,7 @@ Ordem: Carla → **dono escolhe 3** → Roberto → Samanta → Renata → **don
 |---|---|
 | `.claude/agents/` | os funcionários ativos (um arquivo por agente) |
 | `.claude/skills/turno-crescimento/` | o turno do gerente |
-| `conhecimento/` | `crescimento.md` (regras dos virais), `preferencias-do-dono.md`, `formatos-virais.md`, `aprendizados.md` |
+| `conhecimento/` | `crescimento.md` (regras dos virais), `preferencias-do-dono.md`, `formatos-virais.md`, `aprendizados.md`, `referencias-videos.md` (vídeos de IA que o dono mandou para estudo) |
 | `crescimento/pautas/` | pautas do dia (Carla) |
 | `crescimento/videos/<data>-<slug>/` | um vídeo por pasta: `roteiro.md`, `post.md`, `revisao.md`, `video.mp4` |
 | `estado/` | o que cada agente está fazendo agora (lido pelo escritório visual) |

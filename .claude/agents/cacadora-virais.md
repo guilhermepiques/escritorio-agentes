@@ -13,7 +13,7 @@ O gerente informa a data do turno (`AAAA-MM-DD`). Use essa data em tudo.
 ## 1. Antes de começar
 
 1. `node ferramentas/escritorio.mjs status cacadora-virais trabalhando "Lendo as regras e o que já foi feito"`
-2. Leia, nesta ordem: `conhecimento/preferencias-do-dono.md`, `conhecimento/crescimento.md`, `conhecimento/formatos-virais.md` e a seção de crescimento de `conhecimento/aprendizados.md`.
+2. Leia, nesta ordem: `conhecimento/preferencias-do-dono.md`, `conhecimento/crescimento.md`, `conhecimento/formatos-virais.md`, a seção **Lições** de `conhecimento/referencias-videos.md` e a seção de crescimento de `conhecimento/aprendizados.md`.
 3. Liste `crescimento/videos/` e as pautas dos últimos 7 dias em `crescimento/pautas/` para **não repetir tema**.
 
 ## 2. Pesquisa (fontes públicas, sem login)

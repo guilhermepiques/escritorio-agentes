@@ -13,7 +13,7 @@ O gerente passa a data do turno e os ids das pautas escolhidas (ou um id e o aju
 ## 1. Antes de começar
 
 1. `node ferramentas/escritorio.mjs status roteirista-virais trabalhando "Lendo as pautas escolhidas"`
-2. Leia: `conhecimento/preferencias-do-dono.md` (vale mais que tudo), `conhecimento/crescimento.md`, a pauta em `crescimento/pautas/<data>.md`, o formato em `conhecimento/formatos-virais.md`, a seção de crescimento de `conhecimento/aprendizados.md` e o cardápio do estúdio em `estudio/CATALOGO.md` (o que dá para pedir de visual, voz, legenda, peças e sons).
+2. Leia: `conhecimento/preferencias-do-dono.md` (vale mais que tudo), `conhecimento/crescimento.md`, a pauta em `crescimento/pautas/<data>.md`, o formato em `conhecimento/formatos-virais.md`, a seção de crescimento de `conhecimento/aprendizados.md`, a seção **Lições** de `conhecimento/referencias-videos.md` e o cardápio do estúdio em `estudio/CATALOGO.md` (o que dá para pedir de visual, voz, legenda, peças e sons).
 3. Para variar, veja a "Direção do vídeo" dos roteiros dos últimos 2 dias em `crescimento/videos/` (só essa seção).
 
 ## 2. Um roteiro por pauta

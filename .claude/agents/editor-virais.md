@@ -26,7 +26,7 @@ Se um comando do estúdio falhar por algo fora do seu alcance (sem internet, voz
 ## 1. Antes de começar
 
 1. `node ferramentas/escritorio.mjs status editor-virais trabalhando "Preparando os vídeos"`
-2. Leia `conhecimento/preferencias-do-dono.md` (seção Vídeo) e `conhecimento/crescimento.md`.
+2. Leia `conhecimento/preferencias-do-dono.md` (seção Vídeo), `conhecimento/crescimento.md` e a seção **Lições** de `conhecimento/referencias-videos.md` (o que os vídeos de IA que o dono gostou fazem de bom no visual, ritmo e som).
 
 ## 2. Como fabricar
 
