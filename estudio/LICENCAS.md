@@ -22,4 +22,5 @@ Aviso MIT do Fluent Emoji:
 - `three` (three.js) — MIT — https://github.com/mrdoob/three.js
 - `@react-three/fiber` — MIT — https://github.com/pmndrs/react-three-fiber
 - `@remotion/three` — licença do Remotion (a mesma do resto do estúdio)
-- Os modelos 3D são feitos no próprio código, com formas simples: nada baixado.
+- Modelos feitos no próprio código (`src/palco3d/modelos.tsx`), com formas simples.
+- Modelos baixados (`modelos3d/`, ver `modelos3d/LEIA-ME.md`): pacotes da **Kenney** (kenney.nl). City Kit Suburban, City Kit Commercial, City Kit Roads, Car Kit, Furniture Kit, Nature Kit, Food Kit, Mini Characters e Survival Kit. Licença **CC0 1.0** (domínio público, uso comercial liberado, crédito opcional). O `LICENCA.txt` original fica na pasta de cada pacote.

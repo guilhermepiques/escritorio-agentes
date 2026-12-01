@@ -1,7 +1,7 @@
 import React from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Estilo, Legenda as TLegenda, Palavra } from './tipos';
-import { fonte } from './estilos/fontes';
+import { fonte, fonteVariante } from './estilos/fontes';
 import { SEGURO } from './util';
 
 type Grupo = { palavras: Palavra[]; inicio: number; fim: number };
@@ -42,7 +42,7 @@ export const Legenda: React.FC<{
   if (config.modo === 'desligada' || !palavras.length) return null;
 
   const porVez = config.modo === 'palavra' ? 1 : Math.max(1, config.palavrasPorVez);
-  const grupos = agrupar(palavras, porVez, config.modo === 'frase', texto);
+  const grupos = agrupar(palavras, porVez, config.modo === 'frase' || config.modo === 'editorial', texto);
 
   // o grupo fica na tela até o próximo começar (se a pausa for curta)
   let ativo: Grupo | undefined;
@@ -53,6 +53,7 @@ export const Legenda: React.FC<{
     if (t >= g.inicio - 0.05 && t < ate) ativo = g;
   }
   if (!ativo) return null;
+  if (config.modo === 'editorial') return <Editorial config={config} grupo={ativo} t={t} />;
 
   const f = fonte(config.fonte ?? estilo.fonte);
   const cor = config.cor ?? (config.caixa ? estilo.cores.cartaoTexto : '#FFFFFF');
@@ -115,6 +116,59 @@ export const Legenda: React.FC<{
                 opacity: config.modo === 'frase' && !jaFoi ? 0.55 : 1,
                 display: 'inline-block',
                 transform: falando && config.modo !== 'palavra' ? 'scale(1.06)' : undefined,
+              }}
+            >
+              {p.texto}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Legenda editorial (como nas referências): a frase no terço de cima, letra pequena e escura;
+ * cada palavra surge, de desfocada para nítida, quando é falada; as palavras que estavam entre
+ * *asteriscos* na narração saem numa serifada itálica cor de terracota, um pouco maiores.
+ */
+const Editorial: React.FC<{ config: TLegenda; grupo: Grupo; t: number }> = ({ config, grupo, t }) => {
+  const normal = fonteVariante(config.fonte ?? 'Inter', '700');
+  const destaque = fonteVariante(config.fonteDestaque ?? 'Playfair Display', '700', 'italic');
+  const cor = config.cor ?? '#2b2622';
+  const corDestaque = config.corDestaque ?? '#c0583a';
+  const posicao: React.CSSProperties =
+    config.posicao === 'baixo' ? { bottom: SEGURO.base + 10 } : config.posicao === 'meio' ? { top: 860 } : { top: SEGURO.topo + 10 };
+  return (
+    <div style={{ position: 'absolute', left: SEGURO.esquerda + 20, right: SEGURO.direita - 20, ...posicao, display: 'flex', justifyContent: 'center' }}>
+      <div
+        style={{
+          fontSize: config.tamanho,
+          lineHeight: 1.22,
+          textAlign: 'center',
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          alignItems: 'baseline',
+          columnGap: '0.26em',
+          maxWidth: '100%',
+        }}
+      >
+        {grupo.palavras.map((p, i) => {
+          const v = Math.max(0, Math.min(1, (t - p.inicio + 0.04) / 0.28));
+          const e = 1 - Math.pow(1 - v, 3);
+          return (
+            <span
+              key={i}
+              style={{
+                ...(p.destaque ? destaque : normal),
+                color: p.destaque ? corDestaque : cor,
+                fontSize: p.destaque ? '1.14em' : '1em',
+                display: 'inline-block',
+                opacity: e,
+                filter: e < 1 ? `blur(${(1 - e) * 9}px)` : undefined,
+                transform: `translateY(${(1 - e) * 14}px)`,
+                textShadow: '0 1px 14px rgba(255,248,238,0.55)',
               }}
             >
               {p.texto}

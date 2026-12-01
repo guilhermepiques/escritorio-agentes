@@ -64,6 +64,8 @@ Como o vídeo termina, a chamada para comentar e como emenda no começo (loop).
 Regras do roteiro:
 - **Gancho em até 2 s**, e ele tem que ser cumprido no vídeo (nada de isca falsa).
 - **Na tela:** até 6 palavras por cena; o texto da tela **complementa** a narração e não precisa repetir tudo.
+- **Destaques na narração:** com a legenda `editorial`, ponha entre `*asteriscos*` o trecho que é a ideia da cena (`"vai poder *desligar a sua usina*"`). Ele aparece em itálico colorido. Use 1 ou 2 por cena.
+- **Marcações à mão:** no palco 3D, peça `anotacao` (nome de algo com seta), `marca-x` (o que foi cortado ou desligado), `alvo` ("é aqui") e `manchete` (a notícia que é a fonte). Diga em que objeto e em que palavra.
 - **Narração:** português do Brasil falado, frases curtas, como se fala. Números por extenso quando soar melhor. Ela vai ser lida por voz de IA: nada de abreviação, emoji ou símbolo na narração.
 - **Quiz:** a resposta só aparece depois da contagem; deixe tempo para pensar (2 a 4 s por pergunta).
 - **Você decide como o vídeo fica.** Nada é fixo na conta: escolha visual, voz, legenda, peças e sons do `estudio/CATALOGO.md` em cada vídeo, combinando com o tema e o tom. O Edu segue a sua direção à risca.

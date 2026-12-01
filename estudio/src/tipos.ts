@@ -39,7 +39,8 @@ export type Estilo = {
 };
 
 export type Legenda = {
-  modo: 'karaoke' | 'palavra' | 'frase' | 'desligada';
+  modo: 'karaoke' | 'palavra' | 'frase' | 'editorial' | 'desligada';
+  fonteDestaque?: string; // editorial: fonte das palavras *destacadas* (padrão Playfair Display itálico)
   palavrasPorVez: number;
   posicao: 'baixo' | 'cima' | 'meio';
   fonte?: string;
@@ -53,7 +54,7 @@ export type Legenda = {
   corCaixa?: string; // fundo da caixa (padrão: cor do cartão)
 };
 
-export type Palavra = { texto: string; inicio: number; fim: number };
+export type Palavra = { texto: string; inicio: number; fim: number; destaque?: boolean };
 
 export type Peca = { tipo: string; entraEm?: number; saiEm?: number; [campo: string]: unknown };
 
@@ -86,10 +87,14 @@ export type Objeto3D = {
 };
 
 export type Palco3D = {
-  luz?: 'dia' | 'tarde' | 'noite' | 'estudio';
-  ceu?: string;
+  luz?: 'dia' | 'tarde' | 'poeira' | 'noite' | 'estudio';
+  ceu?: string; // cor do horizonte (e do céu todo, se não houver ceuTopo)
+  ceuTopo?: string; // cor do alto do céu (degradê)
+  oclusao?: boolean | number; // sombra de contato (padrão 1)
+  brilhoLuzes?: boolean | number; // brilho em volta do que acende (padrão 0.6)
+  miniatura?: boolean | number; // desfoque no alto e no pé (efeito maquete)
   chao?: string | false;
-  neblina?: boolean;
+  neblina?: boolean | number; // número = distância (m) onde a neblina começa
   deriva?: number;
   tremor?: { de: number; ate: number; forca?: number };
   camera?: Array<{ em: number; posicao?: V3; olhaPara?: V3; fov?: number; suave?: string }>;

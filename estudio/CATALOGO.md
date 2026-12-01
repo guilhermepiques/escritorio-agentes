@@ -87,13 +87,22 @@ A legenda sai da narração, sincronizada palavra por palavra.
 
 | Campo | Opções |
 |---|---|
-| `modo` | `karaoke` (grupo de palavras com a palavra falada acesa), `palavra` (uma palavra por vez, grande), `frase` (a frase inteira, acendendo conforme é falada), `desligada` |
+| `modo` | `karaoke` (grupo de palavras com a palavra falada acesa), `palavra` (uma palavra por vez, grande), `frase` (a frase inteira, acendendo conforme é falada), `editorial` (ver abaixo), `desligada` |
 | `palavrasPorVez` | no karaokê, de 1 a 5 (padrão 3) |
 | `posicao` | `baixo`, `cima` ou `meio` (por cima das peças) |
 | `tamanho` | em px (60 a 100 costuma ficar bom) |
 | `caixa` | `true` põe a legenda dentro de um cartão. `false` usa letra branca com contorno preto |
 | `contorno`, `corContorno` | contorno da letra em px (`0` = sem contorno, bom para letra escura em fundo claro) |
 | `fonte`, `cor`, `corDestaque`, `maiusculas` | como no visual |
+| `fonteDestaque` | no `editorial`, a fonte das palavras destacadas (padrão `Playfair Display` itálico) |
+
+**Legenda `editorial` (a das referências, recomendada com o palco 3D):**
+- A frase fica no terço de cima, por cima do céu, em letra pequena e escura (Inter).
+- Cada palavra surge na hora em que é falada, saindo do desfocado para o nítido.
+- As palavras que estão entre **\*asteriscos\*** na narração saem em serifada itálica cor de terracota, um pouco maiores. Exemplo: `"narracao": "A distribuidora vai poder *desligar a sua usina* com um *controle*."`. A voz lê sem os asteriscos.
+- Marque 1 ou 2 trechos por cena, só a ideia principal.
+- Padrões: `tamanho` 50, `posicao` `cima`, `cor` `#2b2622`, `corDestaque` `#c0583a`.
+- Use com o palco 3D na luz `poeira` e com a câmera deixando céu no alto do quadro.
 
 ## Peças
 
@@ -128,6 +137,24 @@ Os tempos podem ser segundos ou momentos da fala: `"fim-da-narracao"`, `"palavra
 | `forno` | caixa do forno de frente, com ondas batendo e pontos quentes e frios | `escala`, `ondasEm`, `quentesEm` (`destaque`), `friosEm` (`destaque2`) |
 | `ondas` | ondas que se anulam (cancelamento de ruído) | `fases`, `tempos`, `escala`. Fases: `onda`, `invertida` (aparece a espelhada), `sobe` e `desce` (marcador com seta), `soma` (se aproximam), `reta` (viram linha reta cinza e o movimento para), `dupla` (grave larga e lenta + aguda curtinha e rápida, com 🚗 e 🔔; `emojiGrave`, `emojiAgudo`), `dupla-reta` (a grave vira reta, a aguda só diminui) |
 | `espaco` | respiro entre peças | `altura` (px) |
+| `manchete` | recorte de notícia em papel, torto e preso com fita, para mostrar a fonte de um fato | `titulo` (trechos entre `*asteriscos*` saem em itálico terracota), `data` (etiqueta vermelha), `fonte` (linha pequena acima), `nota` (anotação à mão embaixo), `cor`, `angulo` (padrão -2), `largura` |
+
+### Peças soltas: presas a um ponto ou a um objeto 3D
+
+Uma peça com `ponto` ou `ancora` sai da pilha e fica num lugar da tela:
+
+- `"ponto": [x, y]`: lugar na tela, de 0 a 1 (`[0.5, 0.5]` é o centro, `[0.2, 0.3]` fica em cima à esquerda);
+- `"ancora": [x, y, z]`: um ponto do **palco 3D**, em metros. A peça **acompanha o objeto** quando a câmera anda. É assim que se põe nome nas coisas, como nas referências.
+
+Qualquer peça aceita `ponto` ou `ancora`; uma `etiqueta` com `ancora` vira o rótulo de um objeto. Estas três só existem soltas:
+
+| Peça | Para quê | Campos |
+|---|---|---|
+| `anotacao` | anotação de caneta vermelha: o texto se escreve à mão e uma seta curva aponta o ponto ("medidor", "desligados") | `texto`, `ancora` ou `ponto` (para onde a seta aponta), `lado` (onde fica o texto: `direita`, `esquerda`, `cima`, `baixo`), `distancia` (px, padrão 190), `tamanho` (padrão 58), `cor` |
+| `marca-x` | X vermelho riscado à mão, um em cada ponto, em cascata (o que foi cortado, desligado ou está errado) | `ancoras` (lista de `[x, y, z]`) ou `pontos` (lista de `[x, y]`), `atraso` (s entre um X e outro, padrão 0.12), `tamanho` (padrão 70), `espessura`, `cor` |
+| `alvo` | alvo vermelho: anéis se desenham, a mira fecha e o anel de fora gira ("é aqui", "quem perde") | `ancora` ou `ponto`, `tamanho` (padrão 220), `cor` |
+
+Dica: para achar a `ancora`, pegue a `posicao` do objeto e some a altura dele (o `LISTA.md` de cada pacote dá o tamanho). Confira no `npm run quadros`.
 
 ## Efeitos sonoros
 
@@ -169,6 +196,10 @@ Para o formato **"Como funciona"** e qualquer cena que precise de "mundo": cidad
 
 **Como pedir na direção:** descreva o que aparece, de onde a câmera olha e como ela se move. Por exemplo: "rua de terra vista do alto; o caminhão-tanque entra pela esquerda; a câmera desce até o asfalto". Diga também em que palavra da fala cada coisa acontece. O Edu traduz isso para posições.
 
+**Modelos prontos (prefira):** há mais de 400 modelos grátis feitos por artistas, como casas, prédios, ruas, carros, móveis, natureza, comida, personagens e objetos. Use `"modelo": "pacote/nome"`. O cardápio com imagens fica em `modelos3d/<pacote>/catalogo.jpg` e as regras em `modelos3d/LEIA-ME.md`. Na direção, o Roberto pode citar o objeto (por exemplo "casa com placa solar") e o Edu acha o modelo.
+
+Modelos feitos com formas simples (use só se não houver um pronto):
+
 | Modelo | O que é | Partes que dá para pintar (`cores`) |
 |---|---|---|
 | `caixa`, `cilindro`, `esfera`, `cone`, `plano` | formas básicas de tamanho 1. Mude o tamanho com `escala` (por exemplo `[4, 0.3, 2]` para uma camada) | `principal` |
@@ -194,9 +225,21 @@ O que dá para fazer com qualquer objeto:
 - **ficar transparente** (`opacidade`) ou **brilhar** (`brilhoProprio`: uma cor), para mostrar algo quente ou ligado;
 - **repetir** num bloco (`repetir`): pedras, tijolos, uma fileira de casas. Pode variar posição e tamanho e aparecer em cascata.
 
-Luz: `dia`, `tarde`, `noite` ou `estudio` (fundo liso, bom para close de objeto). A câmera nunca fica parada: tem uma deriva leve, que dá para desligar.
+Luz: `poeira`, `dia`, `tarde`, `noite` ou `estudio` (fundo liso, bom para close de objeto). A câmera nunca fica parada: tem uma deriva leve, que dá para desligar.
 
-Faltou um modelo, como um micro-ondas, uma asa ou uma usina? **Descreva na direção.** O Edu monta o modelo com formas simples e ele entra nesta tabela (`COMO-CRIAR-PECA.md`, seção "Modelo 3D novo").
+**O visual das referências (use por padrão no palco 3D):**
+- `"luz": "poeira"`: fim de tarde empoeirado, com céu bege em degradê, sol baixo de lado, sombra longa e cores neutras.
+- Modelos prontos com `"variacao": "terracota"` (casas e prédios com telhado de barro).
+- `"miniatura": true` desfoca o alto e o pé da imagem, como uma maquete fotografada.
+- Câmera de drone, alta e inclinada, com uma faixa de céu no alto do quadro, onde fica a legenda `editorial`.
+- Quadro cheio: fileiras de árvores ao fundo (`repetir`), cercas, carros e postes. Nada de chão vazio.
+- `"neblina": 45` a `70` para o fundo sumir no céu.
+- Árvores com `"cor": "#a8a477"` (verde oliva).
+- Exemplo completo: `exemplos/teste-editorial.json`.
+
+O palco já faz sozinho: sombra de contato nos cantos (`"oclusao"`, `false` desliga), brilho em volta do que acende (`"brilhoLuzes"`) e vinheta leve.
+
+Faltou um modelo, como um micro-ondas, uma asa ou uma usina? **Descreva na direção.** O Edu procura nos pacotes (`modelos3d/`). Se não houver, ele monta o modelo com formas simples e ele entra nesta tabela (`COMO-CRIAR-PECA.md`, seção "Modelo 3D novo").
 
 ## Fora do cardápio, por enquanto
 

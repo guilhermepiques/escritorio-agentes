@@ -5,6 +5,8 @@
 
 import type React from 'react';
 import type { PropsPeca } from '../tipos';
+import { Alvo } from './alvo';
+import { Anotacao } from './anotacao';
 import { Asa } from './asa';
 import { Calendario } from './calendario';
 import { Carimbo } from './carimbo';
@@ -19,6 +21,8 @@ import { Etiqueta } from './etiqueta';
 import { GradeEmojis } from './grade-emojis';
 import { Icone } from './icone';
 import { Lista } from './lista';
+import { Manchete } from './manchete';
+import { MarcaX } from './marca-x';
 import { Molecula } from './molecula';
 import { Numero } from './numero';
 import { Ondas } from './ondas';
@@ -45,6 +49,10 @@ export const REGISTRO: Record<string, React.FC<PropsPeca<any>>> = {
   'espaco': Espaco,
   'selo': Selo,
   'asa': Asa,
+  'anotacao': Anotacao,
+  'marca-x': MarcaX,
+  'alvo': Alvo,
+  'manchete': Manchete,
   'prato': Prato,
   'molecula': Molecula,
   'forno': Forno,

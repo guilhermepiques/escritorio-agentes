@@ -2,6 +2,7 @@
 // Para acrescentar uma: importe de @remotion/google-fonts/<Nome>, ponha na lista FONTES
 // e no CATALOGO.md.
 
+import type React from 'react';
 import * as anton from '@remotion/google-fonts/Anton';
 import * as archivoBlack from '@remotion/google-fonts/ArchivoBlack';
 import * as baloo2 from '@remotion/google-fonts/Baloo2';
@@ -85,4 +86,27 @@ export function fonte(nome: string): { fontFamily: string; fontWeight: number } 
 
 export function fonteEmoji(): string {
   return `"${garantirEmoji()}", sans-serif`;
+}
+
+const variantes = new Map<string, string>();
+
+/**
+ * Fonte num peso e estilo exatos (ex.: Playfair Display itálico 700, Inter 600).
+ * Usada pelo visual editorial (legenda "editorial", manchete), que mistura duas famílias.
+ */
+export function fonteVariante(nome: string, peso: string, estilo: 'normal' | 'italic' = 'normal'): React.CSSProperties {
+  const chave = `${nome}|${peso}|${estilo}`;
+  if (!variantes.has(chave)) {
+    const item = FONTES[nome];
+    let familia = 'sans-serif';
+    if (item) {
+      const info = item[0].getInfo();
+      const pesos = Object.keys(info.fonts[estilo] ?? info.fonts.normal ?? {});
+      const p = pesos.includes(peso) ? peso : pesos[0];
+      const subsets = ['latin', 'latin-ext'].filter((s) => info.subsets.includes(s));
+      familia = item[0].loadFont(info.fonts[estilo] ? estilo : 'normal', { weights: [p], subsets }).fontFamily;
+    }
+    variantes.set(chave, familia);
+  }
+  return { fontFamily: `"${variantes.get(chave)}", "${garantirEmoji()}", sans-serif`, fontWeight: Number(peso), fontStyle: estilo };
 }

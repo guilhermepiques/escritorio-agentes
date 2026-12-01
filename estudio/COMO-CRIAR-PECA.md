@@ -55,6 +55,8 @@ Antes, veja se dá para resolver **combinando peças que já existem**, como `te
 
 Quando o roteiro pede no palco 3D um objeto que não está no cardápio, como um micro-ondas, uma asa ou uma betoneira:
 
+0. **Procure antes nos modelos prontos** (`modelos3d/<pacote>/catalogo.jpg`). Eles têm muito mais acabamento. Se faltar um pacote inteiro, como animais ou escritório, veja "Pacote novo" em `modelos3d/LEIA-ME.md`.
+
 1. **Monte com formas simples** em `src/palco3d/modelos.tsx`. Use `mesh` + `boxGeometry`, `cylinderGeometry`, `icosahedronGeometry` ou `coneGeometry`, sempre com `<Mat c={cor('parte', '#padrao')} />`. O visual low-poly vem daí: faces chapadas e pouco detalhe. Copie `Caminhao` ou `Casa`.
 2. **A base fica no chão:** a origem (0, 0, 0) é o centro da base do objeto.
 3. **Medidas reais aproximadas** em metros: pessoa com 1,9 m, casa com 2 m.

@@ -1,41 +1,101 @@
 // Palco 3D: uma cena inteira em 3D low-poly, por trás das peças e da legenda.
-// Tudo é guiado por useCurrentFrame() (regra do Remotion: nada de useFrame nem animação própria).
-import React, { useLayoutEffect, useRef } from 'react';
+// Tudo é guiado por useCurrentFrame() (regra do Remotion: nada de useFrame para animar).
+// A única exceção é a PosProducao, que usa useFrame só para DESENHAR o quadro (sem mexer em nada).
+import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { ThreeCanvas } from '@remotion/three';
-import { useThree } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
+import * as THREE from 'three';
 import type { Group } from 'three';
-import { random, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
+import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
+import { AbsoluteFill, random, spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Objeto3D, Palco3D as TPalco } from '../tipos';
-import { CURVAS, amostrar, cl01, graus, lerp, lerp3, v3, type V3 } from './anim';
+import { CURVAS, cl01, graus, lerp, lerp3, v3, type V3 } from './anim';
+import { poseCamera } from './camera';
 import { ContextoAcabamento, MODELOS, PARTE_PRINCIPAL } from './modelos';
+import { ModeloGLB, type DadosGLB } from './glb';
 
-const LUZES: Record<string, { ceu: string; chao: string; hemi: number; sol: number; corSol: string; amb: number }> = {
-  dia: { ceu: '#e3f3ff', chao: '#c9a985', hemi: 0.9, sol: 1.7, corSol: '#fff6e5', amb: 0.25 },
-  tarde: { ceu: '#ffe1c4', chao: '#a8876a', hemi: 0.75, sol: 1.6, corSol: '#ffc58a', amb: 0.2 },
-  noite: { ceu: '#2b3a66', chao: '#1d2233', hemi: 0.45, sol: 0.55, corSol: '#aebdff', amb: 0.15 },
-  estudio: { ceu: '#ffffff', chao: '#bbbbbb', hemi: 1, sol: 1.2, corSol: '#ffffff', amb: 0.35 },
+// Cada luz: céu em degradê (topo → horizonte), cor do chão, luzes e de onde vem o sol.
+// "poeira" é a luz de fim de tarde empoeirado das referências (céu bege, sol baixo, sombra longa).
+type Luz = {
+  topo: string;
+  horizonte: string;
+  chao: string;
+  hemiCeu: string;
+  hemiChao: string;
+  hemi: number;
+  sol: number;
+  corSol: string;
+  amb: number;
+  posSol: V3;
+};
+const LUZES: Record<string, Luz> = {
+  dia: { topo: '#bfe0ff', horizonte: '#eef7ff', chao: '#c9a985', hemiCeu: '#e3f3ff', hemiChao: '#c9a985', hemi: 0.9, sol: 1.7, corSol: '#fff6e5', amb: 0.25, posSol: [9, 16, 7] },
+  tarde: { topo: '#f3c9a5', horizonte: '#ffe8d2', chao: '#a8876a', hemiCeu: '#ffe1c4', hemiChao: '#a8876a', hemi: 0.75, sol: 1.6, corSol: '#ffc58a', amb: 0.2, posSol: [12, 10, 6] },
+  poeira: { topo: '#bda593', horizonte: '#efdfcb', chao: '#7f8a5c', hemiCeu: '#f3e2cf', hemiChao: '#a89c7a', hemi: 1.35, sol: 2.5, corSol: '#ffd9ae', amb: 0.3, posSol: [-12, 9, 10] },
+  noite: { topo: '#151d3a', horizonte: '#2b3a66', chao: '#1d2233', hemiCeu: '#2b3a66', hemiChao: '#1d2233', hemi: 0.45, sol: 0.55, corSol: '#aebdff', amb: 0.15, posSol: [9, 16, 7] },
+  estudio: { topo: '#ffffff', horizonte: '#ffffff', chao: '#bbbbbb', hemiCeu: '#ffffff', hemiChao: '#bbbbbb', hemi: 1, sol: 1.2, corSol: '#ffffff', amb: 0.35, posSol: [9, 16, 7] },
 };
 
 /** Câmera animada por pontos-chave, com uma deriva leve para nunca ficar parada. */
 const Camera: React.FC<{ palco: TPalco; t: number }> = ({ palco, t }) => {
   const { camera } = useThree();
-  const chaves = palco.camera ?? [];
-  let pos = amostrar<V3>(chaves, 'posicao', t, [7, 6, 11], lerp3);
-  const alvo = amostrar<V3>(chaves, 'olhaPara', t, [0, 1, 0], lerp3);
-  const fov = amostrar<number>(chaves, 'fov', t, 50, lerp);
-  const d = palco.deriva ?? 0.15;
-  if (d) pos = [pos[0] + Math.sin(t * 0.7) * d, pos[1] + Math.sin(t * 0.9 + 1) * d * 0.5, pos[2] + Math.cos(t * 0.6) * d];
-  const tr = palco.tremor;
-  if (tr && t >= tr.de && t <= tr.ate) {
-    const f = tr.forca ?? 0.15;
-    pos = [pos[0] + Math.sin(t * 61) * f, pos[1] + Math.sin(t * 47 + 2) * f, pos[2]];
-  }
+  const { pos, alvo, fov } = poseCamera(palco, t);
   camera.position.set(...pos);
   camera.lookAt(...alvo);
   if ('fov' in camera && camera.fov !== fov) {
     camera.fov = fov;
     camera.updateProjectionMatrix();
   }
+  return null;
+};
+
+/** Céu em degradê vertical, preso à tela (como o céu das referências). */
+const Ceu: React.FC<{ topo: string; horizonte: string }> = ({ topo, horizonte }) => {
+  const textura = useMemo(() => {
+    const c = document.createElement('canvas');
+    c.width = 4;
+    c.height = 256;
+    const g = c.getContext('2d')!;
+    const d = g.createLinearGradient(0, 0, 0, 256);
+    d.addColorStop(0, topo);
+    d.addColorStop(0.75, horizonte);
+    d.addColorStop(1, horizonte);
+    g.fillStyle = d;
+    g.fillRect(0, 0, 4, 256);
+    const tx = new THREE.CanvasTexture(c);
+    tx.colorSpace = THREE.SRGBColorSpace;
+    return tx;
+  }, [topo, horizonte]);
+  return <primitive attach="background" object={textura} />;
+};
+
+/**
+ * Pós-produção: sombra de contato (oclusão ambiente, o "cantinho escuro" que dá peso aos objetos)
+ * e brilho em volta do que acende. Só desenha o quadro: nenhuma animação aqui.
+ */
+const PosProducao: React.FC<{ oclusao: number; brilho: number }> = ({ oclusao, brilho }) => {
+  const { gl, scene, camera, size } = useThree();
+  const composer = useMemo(() => {
+    const c = new EffectComposer(gl);
+    c.addPass(new RenderPass(scene, camera));
+    if (oclusao > 0) {
+      const ao = new GTAOPass(scene, camera, size.width, size.height);
+      ao.blendIntensity = oclusao * 0.75;
+      ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 2, scale: 1 });
+      c.addPass(ao);
+    }
+    if (brilho > 0) c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), brilho, 0.5, 0.92));
+    c.addPass(new OutputPass());
+    return c;
+  }, [gl, scene, camera, size.width, size.height, oclusao, brilho]);
+  useLayoutEffect(() => composer.setSize(size.width, size.height), [composer, size.width, size.height]);
+  gl.toneMappingExposure = 1.12;
+  // prioridade 1: o composer desenha no lugar do render normal, no mesmo quadro que o Remotion pediu
+  useFrame(() => composer.render(), 1);
   return null;
 };
 
@@ -65,7 +125,8 @@ const UmObjeto: React.FC<{ o: Objeto3D; t: number; fps: number; atraso: number; 
   escVar,
 }) => {
   const Modelo = MODELOS[o.modelo];
-  if (!Modelo) return null;
+  const glb = o.glb as DadosGLB | undefined; // modelo baixado (modelos3d/), preenchido pelo render.mjs
+  if (!Modelo && !glb) return null;
   const entra = (o.entraEm ?? 0) + atraso;
   if (o.entraEm !== undefined && t < entra) return null;
   if (o.saiEm !== undefined && o.saida === 'sumir' && t >= o.saiEm) return null;
@@ -108,7 +169,19 @@ const UmObjeto: React.FC<{ o: Objeto3D; t: number; fps: number; atraso: number; 
     <ContextoAcabamento.Provider value={{ opacidade: opac, brilho: o.brilho ?? 0, emissivo: o.brilhoProprio, forca: o.forcaBrilho ?? 0.8 }}>
       <group position={[pos[0] + desloc[0], pos[1] + desloc[1], pos[2] + desloc[2]]} rotation={graus(rot)} scale={esc}>
         <ComSombra sombra={o.sombra !== false}>
-          <Modelo cor={cor} t={t} acao={o.acao} dados={o as unknown as Record<string, unknown>} />
+          {glb ? (
+            <ModeloGLB
+              glb={glb}
+              t={t}
+              tinta={o.cor}
+              acao={o.acao}
+              acaoEm={typeof o.acaoEm === 'number' ? o.acaoEm : 0}
+              repetir={o.repetirAcao !== false}
+              defasagem={atraso + giroVar / 97}
+            />
+          ) : (
+            <Modelo cor={cor} t={t} acao={o.acao} dados={o as unknown as Record<string, unknown>} />
+          )}
         </ComSombra>
       </group>
     </ContextoAcabamento.Provider>
@@ -152,37 +225,80 @@ export const Palco3D: React.FC<{ palco: TPalco }> = ({ palco }) => {
   const { width, height, fps } = useVideoConfig();
   const t = frame / fps;
   const luz = LUZES[palco.luz ?? 'dia'] ?? LUZES.dia;
-  const ceu = palco.ceu ?? luz.ceu;
-  const chao = palco.chao === false ? null : (palco.chao ?? '#9ccf7c');
+  const horizonte = palco.ceu ?? luz.horizonte;
+  const topo = palco.ceuTopo ?? palco.ceu ?? luz.topo;
+  const chao = palco.chao === false ? null : (palco.chao ?? luz.chao);
+  // neblina: true = começa a 30 m; um número = onde começa (cenas grandes, com modelos baixados: 60 a 90)
+  const neblina = typeof palco.neblina === 'number' ? palco.neblina : 30;
+  const oclusao = palco.oclusao === false ? 0 : typeof palco.oclusao === 'number' ? palco.oclusao : 1;
+  const brilho = palco.brilhoLuzes === false ? 0 : typeof palco.brilhoLuzes === 'number' ? palco.brilhoLuzes : 0.6;
+  const miniatura = palco.miniatura === true ? 1 : typeof palco.miniatura === 'number' ? palco.miniatura : 0;
   return (
-    <ThreeCanvas width={width} height={height} shadows camera={{ fov: 50, near: 0.1, far: 400, position: [7, 6, 11] }} gl={{ antialias: true }}>
-      <color attach="background" args={[ceu]} />
-      {palco.neblina !== false ? <fog attach="fog" args={[ceu, 30, 90]} /> : null}
-      <hemisphereLight args={[luz.ceu, luz.chao, luz.hemi]} />
-      <ambientLight intensity={luz.amb} />
-      <directionalLight
-        position={[9, 16, 7]}
-        intensity={luz.sol}
-        color={luz.corSol}
-        castShadow
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-25}
-        shadow-camera-right={25}
-        shadow-camera-top={25}
-        shadow-camera-bottom={-25}
-        shadow-camera-far={80}
-        shadow-bias={-0.0004}
+    <AbsoluteFill>
+      <ThreeCanvas width={width} height={height} shadows="percentage" camera={{ fov: 50, near: 0.1, far: 400, position: [7, 6, 11] }} gl={{ antialias: true }}>
+        <Ceu topo={topo} horizonte={horizonte} />
+        {palco.neblina !== false ? <fog attach="fog" args={[horizonte, neblina, neblina * 3]} /> : null}
+        <hemisphereLight args={[luz.hemiCeu, luz.hemiChao, luz.hemi]} />
+        <ambientLight intensity={luz.amb} />
+        <directionalLight
+          position={luz.posSol}
+          intensity={luz.sol}
+          color={luz.corSol}
+          castShadow
+          shadow-mapSize={[2048, 2048]}
+          shadow-camera-left={-45}
+          shadow-camera-right={45}
+          shadow-camera-top={45}
+          shadow-camera-bottom={-45}
+          shadow-camera-near={-60}
+          shadow-camera-far={120}
+          shadow-radius={6}
+          shadow-blurSamples={16}
+          shadow-bias={-0.0004}
+        />
+        <Camera palco={palco} t={t} />
+        {chao ? (
+          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+            <planeGeometry args={[400, 400]} />
+            <meshStandardMaterial color={chao} roughness={1} />
+          </mesh>
+        ) : null}
+        {(palco.objetos ?? []).map((o, i) => (
+          <Objeto key={i} o={o} i={i} t={t} fps={fps} />
+        ))}
+        <PosProducao oclusao={oclusao} brilho={brilho} />
+      </ThreeCanvas>
+      {miniatura > 0 ? <Miniatura forca={miniatura} /> : null}
+      {/* vinheta leve: escurece os cantos, como lente de câmera */}
+      <AbsoluteFill style={{ background: 'radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(30,20,10,0.28) 100%)', pointerEvents: 'none' }} />
+    </AbsoluteFill>
+  );
+};
+
+/** Efeito miniatura (tilt-shift): desfoca o alto e o pé da imagem, deixando nítida a faixa do meio. */
+const Miniatura: React.FC<{ forca: number }> = ({ forca }) => {
+  const faixa = (de: 'top' | 'bottom', altura: number, px: number) => {
+    const mascara = `linear-gradient(to ${de === 'top' ? 'bottom' : 'top'}, black 0%, transparent 100%)`;
+    return (
+      <div
+        style={{
+          position: 'absolute',
+          left: 0,
+          right: 0,
+          [de]: 0,
+          height: `${altura}%`,
+          backdropFilter: `blur(${px * forca}px)`,
+          WebkitBackdropFilter: `blur(${px * forca}px)`,
+          maskImage: mascara,
+          WebkitMaskImage: mascara,
+        }}
       />
-      <Camera palco={palco} t={t} />
-      {chao ? (
-        <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-          <planeGeometry args={[300, 300]} />
-          <meshStandardMaterial color={chao} flatShading roughness={1} />
-        </mesh>
-      ) : null}
-      {(palco.objetos ?? []).map((o, i) => (
-        <Objeto key={i} o={o} i={i} t={t} fps={fps} />
-      ))}
-    </ThreeCanvas>
+    );
+  };
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      {faixa('top', 38, 9)}
+      {faixa('bottom', 30, 11)}
+    </AbsoluteFill>
   );
 };

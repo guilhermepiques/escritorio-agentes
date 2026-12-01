@@ -6,6 +6,47 @@ import { Palco3D } from './palco3d/Palco3D';
 import { Legenda } from './Legenda';
 import { REGISTRO } from './pecas';
 import { SEGURO, clamp, useEntrada } from './util';
+import { projetar } from './palco3d/camera';
+import { PECAS_DE_PONTO, ehSolta, type Px } from './pecas/soltas';
+
+type V3 = [number, number, number];
+
+/** Pontos da peça solta, em pixels, no quadro atual (âncoras 3D acompanham a câmera). */
+function usePontos(peca: Peca, cena: TCena): Px[] {
+  const frame = useCurrentFrame();
+  const { fps, width, height } = useVideoConfig();
+  const t = frame / fps;
+  const tela = (pt: [number, number]): Px => ({ x: pt[0] * width, y: pt[1] * height, visivel: true });
+  const tres = (pt: V3): Px => (cena.palco3d ? projetar(cena.palco3d, t, pt, width, height) : { x: 0, y: 0, visivel: false });
+  if (peca.ancoras) return (peca.ancoras as V3[]).map(tres);
+  if (peca.ancora) return [tres(peca.ancora as V3)];
+  if (peca.pontos) return (peca.pontos as [number, number][]).map(tela);
+  if (peca.ponto) return [tela(peca.ponto as [number, number])];
+  return [];
+}
+
+/** Peça solta: desenhada sobre a tela inteira (anotação, X, alvo) ou centrada no ponto (etiqueta, texto...). */
+const PecaSolta: React.FC<{ peca: Peca; cena: TCena; volumeEfeitos: number }> = ({ peca, cena, volumeEfeitos }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pontos = usePontos(peca, cena);
+  const saida = peca.saiEm !== undefined ? interpolate(frame, [peca.saiEm * fps, peca.saiEm * fps + 6], [1, 0], clamp) : 1;
+  if (PECAS_DE_PONTO.includes(peca.tipo)) {
+    const Comp = REGISTRO[peca.tipo];
+    return (
+      <AbsoluteFill style={{ opacity: saida }}>
+        <Comp dados={{ ...peca, _px: pontos }} estilo={cena.estilo} duracaoCena={cena.duracao} volumeEfeitos={volumeEfeitos} continua={false} />
+      </AbsoluteFill>
+    );
+  }
+  const p = pontos[0];
+  if (!p) return null;
+  return (
+    <div style={{ position: 'absolute', left: p.x, top: p.y, width: 900, marginLeft: -450, transform: 'translateY(-50%)' }}>
+      <PecaAnimada peca={peca} cena={cena} volumeEfeitos={volumeEfeitos} />
+    </div>
+  );
+};
 
 /** Uma peça com a entrada animada e a saída (saiEm), conforme o estilo. */
 const PecaAnimada: React.FC<{ peca: Peca; cena: TCena; volumeEfeitos: number }> = ({ peca, cena, volumeEfeitos }) => {
@@ -69,10 +110,9 @@ export const Cena: React.FC<{
       <AbsoluteFill style={transicao}>
         {cena.palco3d ? <Palco3D palco={cena.palco3d} /> : <Fundo estilo={cena.estilo} inicioGlobal={inicioGlobal} />}
         <div style={area}>
-          {cena.pecas.map((peca, i) => (
-            <PecaAnimada key={i} peca={peca} cena={cena} volumeEfeitos={volumes.efeitos} />
-          ))}
+          {cena.pecas.map((peca, i) => (ehSolta(peca) ? null : <PecaAnimada key={i} peca={peca} cena={cena} volumeEfeitos={volumes.efeitos} />))}
         </div>
+        {cena.pecas.map((peca, i) => (ehSolta(peca) ? <PecaSolta key={i} peca={peca} cena={cena} volumeEfeitos={volumes.efeitos} /> : null))}
         <Legenda config={legenda} estilo={cena.estilo} palavras={palavras} texto={textoNarracao} />
       </AbsoluteFill>
       {flash > 0 ? <AbsoluteFill style={{ background: '#fff', opacity: flash }} /> : null}

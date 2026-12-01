@@ -42,6 +42,16 @@ const PECAS = [...readFileSync(join(ESTUDIO, 'src/pecas/index.ts'), 'utf8').matc
 const FONTES = [...readFileSync(join(ESTUDIO, 'src/estilos/fontes.ts'), 'utf8').matchAll(/^\s+(?:'([^']+)'|(\w+)):\s*\[/gm)].map((m) => m[1] ?? m[2]);
 const SONS = readdirSync(join(ESTUDIO, 'public/sons')).filter((f) => f.endsWith('.wav')).map((f) => f.slice(0, -4));
 const PASTA_EMOJI3D = join(ESTUDIO, 'node_modules/@lobehub/fluent-emoji-3d/assets');
+// modelos 3D baixados (pacotes CC0): "modelo": "pacote/nome" → modelos3d/<pacote>/<nome>.glb
+const PASTA_MODELOS3D = join(ESTUDIO, 'modelos3d');
+const PACOTES3D = existsSync(join(PASTA_MODELOS3D, 'pacotes.json')) ? JSON.parse(readFileSync(join(PASTA_MODELOS3D, 'pacotes.json'), 'utf8')) : {};
+/** Nomes das animações embutidas num .glb (lidos do cabeçalho JSON do arquivo). */
+function animacoesGlb(arquivo) {
+  const b = readFileSync(arquivo);
+  const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
+  return (j.animations ?? []).map((a) => a.name ?? '');
+}
+const GLB_USADOS = new Set(); // "pacote/nome" usados no vídeo (só eles vão para a pasta pública)
 const VOZES = {
   francisca: 'pt-BR-FranciscaNeural',
   antonio: 'pt-BR-AntonioNeural',
@@ -228,7 +238,7 @@ function resolverPeca(peca, ctx, onde) {
 
 // ---------- palco 3D ----------
 
-const LUZES3D = ['dia', 'tarde', 'noite', 'estudio'];
+const LUZES3D = ['dia', 'tarde', 'poeira', 'noite', 'estudio'];
 const ENTRADAS3D = ['crescer', 'cair', 'subir', 'nenhuma'];
 const ehV3 = (v) => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number');
 
@@ -251,12 +261,38 @@ function resolverPalco(palco, ctx, onde) {
   });
   r.objetos = (r.objetos ?? []).map((ob, i) => {
     const o = `${onde}, objeto ${i + 1}`;
-    if (!MODELOS.includes(ob?.modelo)) falhar(`${o}: modelo "${ob?.modelo}" não existe. Opções: ${MODELOS.join(', ')}`);
+    let glb;
+    if (typeof ob?.modelo === 'string' && ob.modelo.includes('/')) {
+      const [pacote, ...resto] = ob.modelo.split('/');
+      const nomeModelo = resto.join('/');
+      const info = PACOTES3D[pacote];
+      if (!info) falhar(`${o}: pacote 3D "${pacote}" não existe. Opções: ${Object.keys(PACOTES3D).join(', ')} (ver modelos3d/LEIA-ME.md)`);
+      if (!existsSync(join(PASTA_MODELOS3D, pacote, `${nomeModelo}.glb`)))
+        falhar(`${o}: o pacote "${pacote}" não tem o modelo "${nomeModelo}". Veja modelos3d/${pacote}/catalogo.jpg e LISTA.md`);
+      if (ob.acao !== undefined) {
+        const anims = animacoesGlb(join(PASTA_MODELOS3D, pacote, `${nomeModelo}.glb`));
+        const a = String(ob.acao).toLowerCase();
+        if (!anims.some((n) => n.toLowerCase().includes(a)))
+          falhar(`${o}: o modelo "${ob.modelo}" não tem a ação "${ob.acao}". ${anims.length ? `Opções: ${anims.join(', ')}` : 'Ele não tem animação.'}`);
+      }
+      GLB_USADOS.add(`${pacote}/${nomeModelo}`);
+      glb = { url: `modelos3d/${pacote}/${nomeModelo}.glb`, escala: info.escala ?? 1 };
+      if (ob.variacao !== undefined) {
+        const pasta = join(PASTA_MODELOS3D, pacote, 'Textures');
+        const opcoes = existsSync(pasta) ? readdirSync(pasta).map((f) => f.match(/^variation-(.+)\.png$/)?.[1]).filter(Boolean) : [];
+        if (!opcoes.includes(String(ob.variacao)))
+          falhar(`${o}: o pacote "${pacote}" não tem a variação de cor "${ob.variacao}". ${opcoes.length ? `Opções: ${opcoes.join(', ')}` : 'Ele não tem variações.'}`);
+        glb.textura = `modelos3d/${pacote}/Textures/variation-${ob.variacao}.png`;
+      }
+    } else if (!MODELOS.includes(ob?.modelo))
+      falhar(`${o}: modelo "${ob?.modelo}" não existe. Opções: ${MODELOS.join(', ')} ou um modelo baixado, "pacote/nome" (ver modelos3d/LEIA-ME.md)`);
     for (const k of ['posicao', 'rotacao']) if (ob[k] !== undefined && !ehV3(ob[k])) falhar(`${o}: "${k}" precisa ser [x, y, z]`);
     if (ob.entrada !== undefined && !ENTRADAS3D.includes(ob.entrada)) falhar(`${o}: entrada "${ob.entrada}" não existe. Opções: ${ENTRADAS3D.join(', ')}`);
     const x = { ...ob };
+    if (glb) x.glb = glb;
     if (x.entraEm !== undefined) x.entraEm = tempo(x.entraEm, `${o}, entraEm`);
     if (x.saiEm !== undefined) x.saiEm = tempo(x.saiEm, `${o}, saiEm`);
+    if (x.acaoEm !== undefined) x.acaoEm = tempo(x.acaoEm, `${o}, acaoEm`);
     x.movimentos = (x.movimentos ?? []).map((m, j) => ({ ...m, de: tempo(m.de ?? 0, `${o}, movimento ${j + 1}, de`), ate: tempo(m.ate ?? 0, `${o}, movimento ${j + 1}, ate`) }));
     if (x.repetir && x.entraEm !== undefined) {
       const q = x.repetir.quantidade;
@@ -282,11 +318,20 @@ function montar(video, pastaPublica, pastaCache) {
   if (!Array.isArray(video.cenas) || !video.cenas.length) falhar('O video.json precisa de "cenas" (lista com pelo menos uma cena).');
   const estiloVideo = montarEstilo([video.estilo], 'estilo do vídeo');
   const legenda = mesclar({ modo: 'karaoke', palavrasPorVez: 3, posicao: 'baixo', tamanho: 72, caixa: false, maiusculas: false }, video.legenda ?? {});
-  if (!['karaoke', 'palavra', 'frase', 'desligada'].includes(legenda.modo)) falhar(`legenda: modo "${legenda.modo}" não existe (karaoke, palavra, frase, desligada)`);
+  if (!['karaoke', 'palavra', 'frase', 'editorial', 'desligada'].includes(legenda.modo)) falhar(`legenda: modo "${legenda.modo}" não existe (karaoke, palavra, frase, editorial, desligada)`);
+  // editorial: texto menor, no terço de cima (como nas referências), se o roteiro não disse outra coisa
+  if (legenda.modo === 'editorial') {
+    if (video.legenda?.tamanho === undefined) legenda.tamanho = 50;
+    if (video.legenda?.posicao === undefined) legenda.posicao = 'cima';
+  }
   if (legenda.fonte && !FONTES.includes(legenda.fonte)) falhar(`legenda: fonte "${legenda.fonte}" não existe`);
   const volumes = mesclar({ narracao: 1, efeitos: 0.5 }, video.volumes ?? {});
 
   mkdirSync(join(pastaPublica, 'narracao'), { recursive: true });
+
+  // narração com *destaques*: a voz lê sem os asteriscos; a legenda pinta essas palavras
+  const marcasPorCena = video.cenas.map((c) => [...String(c.narracao ?? '').matchAll(/\*([^*]+)\*/g)].map((m) => m[1].split(/\s+/).map(normal).filter(Boolean)));
+  video = { ...video, cenas: video.cenas.map((c) => (c.narracao ? { ...c, narracao: String(c.narracao).replace(/\*/g, '') } : c)) };
 
   // vozes do Gemini primeiro: todas as cenas da mesma voz vão num pedido só
   const grupos = new Map();
@@ -331,7 +376,15 @@ function montar(video, pastaPublica, pastaCache) {
       const em = c.narracaoEm !== undefined ? resolverTempo(c.narracaoEm, ctx, `${onde}, narracaoEm`) : 0.1;
       const arquivo = `narracao/cena-${String(i + 1).padStart(2, '0')}.mp3`;
       cpSync(gerada.mp3, join(pastaPublica, arquivo));
-      narracao = { arquivo, em: arred(em), duracao: arred(gerada.duracao), palavras: gerada.palavras };
+      // marca na lista de palavras as sequências que estavam entre *asteriscos*
+      const palavras = gerada.palavras.map((w) => ({ ...w }));
+      const norm = palavras.map((w) => normal(w.texto));
+      for (const seq of marcasPorCena[i]) {
+        const k = norm.findIndex((_, a) => seq.every((s, b) => norm[a + b] === s) && !palavras[a].destaque);
+        if (k < 0) falhar(`${onde}: não achei "*${seq.join(' ')}*" na fala gerada. Confira a grafia entre os asteriscos.`);
+        for (let b = 0; b < seq.length; b++) palavras[k + b].destaque = true;
+      }
+      narracao = { arquivo, em: arred(em), duracao: arred(gerada.duracao), palavras };
       ctx.palavras = gerada.palavras.map((p) => ({ ...p, inicio: p.inicio + em, fim: p.fim + em }));
       ctx.fimNarracao = em + gerada.fimFala;
       textos.push(String(c.narracao));
@@ -355,6 +408,25 @@ function montar(video, pastaPublica, pastaCache) {
       if (q.tipo === 'numero') precisa = Math.max(precisa, (q.comecaEm ?? q.entraEm ?? 0) + (q.duracaoContagem ?? 1.2) + 0.5);
       if (q.tempos?.length) precisa = Math.max(precisa, Math.max(...q.tempos) + 0.8);
       if (q.entraEm !== undefined) precisa = Math.max(precisa, q.entraEm + 0.6);
+    });
+
+    // peças soltas (presas a um ponto da tela ou a uma âncora 3D)
+    pecas.forEach((q, j) => {
+      const o = `${onde}, peça ${j + 1} (${q.tipo})`;
+      const ehPonto = (v) => Array.isArray(v) && v.length === 2 && v.every((n) => typeof n === 'number' && n >= -0.2 && n <= 1.2);
+      if (q.ponto !== undefined && !ehPonto(q.ponto)) falhar(`${o}: "ponto" precisa ser [x, y], de 0 a 1 na tela ([0.5, 0.5] é o centro)`);
+      if (q.pontos !== undefined && !(Array.isArray(q.pontos) && q.pontos.every(ehPonto))) falhar(`${o}: "pontos" precisa ser uma lista de [x, y], de 0 a 1`);
+      if (q.ancora !== undefined && !ehV3(q.ancora)) falhar(`${o}: "ancora" precisa ser [x, y, z] (um ponto do palco 3D)`);
+      if (q.ancoras !== undefined && !(Array.isArray(q.ancoras) && q.ancoras.every(ehV3))) falhar(`${o}: "ancoras" precisa ser uma lista de [x, y, z]`);
+      if ((q.ancora !== undefined || q.ancoras !== undefined) && c.palco3d === undefined) falhar(`${o}: "ancora" só funciona em cena com palco3d. Sem palco, use "ponto" ([x, y] de 0 a 1)`);
+      const temPonto = q.ponto !== undefined || q.pontos !== undefined || q.ancora !== undefined || q.ancoras !== undefined;
+      if (['anotacao', 'marca-x', 'alvo'].includes(q.tipo) && !temPonto) falhar(`${o}: diga onde fica, com "ancora" ([x, y, z] no palco 3D) ou "ponto" ([x, y] de 0 a 1)`);
+      if (q.tipo === 'anotacao' && !q.texto) falhar(`${o}: falta o "texto"`);
+      if (q.tipo === 'manchete' && !q.titulo) falhar(`${o}: falta o "titulo"`);
+      if (q.tipo === 'marca-x') {
+        const n = (q.ancoras ?? q.pontos ?? [0]).length;
+        precisa = Math.max(precisa, (q.entraEm ?? 0) + (q.atraso ?? 0.12) * (n - 1) + 0.4);
+      }
     });
 
     let palco3d;
@@ -413,6 +485,15 @@ async function principal() {
 
   console.log(`[1/3] Voz e tempos (${video.cenas?.length ?? 0} cenas)...`);
   const props = montar(video, pastaPublica, pastaCache);
+  // modelos 3D baixados: só os usados, com a textura do pacote
+  for (const usado of GLB_USADOS) {
+    const [pacote, ...resto] = usado.split('/');
+    const destino = join(pastaPublica, 'modelos3d', pacote);
+    mkdirSync(dirname(join(destino, `${resto.join('/')}.glb`)), { recursive: true });
+    cpSync(join(PASTA_MODELOS3D, pacote, `${resto.join('/')}.glb`), join(destino, `${resto.join('/')}.glb`));
+    const texturas = join(PASTA_MODELOS3D, pacote, 'Textures');
+    if (existsSync(texturas) && !existsSync(join(destino, 'Textures'))) cpSync(texturas, join(destino, 'Textures'), { recursive: true });
+  }
   writeFileSync(join(trabalho, 'props.json'), JSON.stringify(props, null, 2));
   const dur = props.duracaoTotal;
   console.log(`      duração: ${dur.toFixed(1)} s`);

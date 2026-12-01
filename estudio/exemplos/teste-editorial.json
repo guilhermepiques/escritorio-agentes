@@ -1,0 +1,738 @@
+{
+ "titulo": "Teste do visual editorial (poeira, anotação, X, alvo, manchete)",
+ "estilo": {
+  "atalho": "pop"
+ },
+ "voz": {
+  "nome": "antonio"
+ },
+ "legenda": {
+  "modo": "editorial"
+ },
+ "cenas": [
+  {
+   "narracao": "Neste bairro, quase toda casa tem *placa solar* no telhado.",
+   "palco3d": {
+    "luz": "poeira",
+    "neblina": 45,
+    "miniatura": true,
+    "camera": [
+     {
+      "em": 0,
+      "posicao": [
+       20,
+       14,
+       36
+      ],
+      "olhaPara": [
+       0,
+       0,
+       -4
+      ],
+      "fov": 46
+     },
+     {
+      "em": "fim-da-narracao",
+      "posicao": [
+       13,
+       10,
+       26
+      ],
+      "olhaPara": [
+       0,
+       1.5,
+       -2
+      ]
+     }
+    ],
+    "objetos": [
+     {
+      "modelo": "bairro/building-type-h",
+      "posicao": [
+       0,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-a",
+      "posicao": [
+       -13,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-p",
+      "posicao": [
+       13,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-j",
+      "posicao": [
+       -7,
+       0,
+       -16
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-h",
+      "posicao": [
+       8,
+       0,
+       -16
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/fence-1x4",
+      "posicao": [
+       -13,
+       0,
+       4.2
+      ],
+      "escala": 1.4
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -21,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -14,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -7,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       0,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       7,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       14,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       21,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "natureza/tree_oak",
+      "posicao": [
+       0,
+       0,
+       -30
+      ],
+      "cor": "#a8a477",
+      "repetir": {
+       "quantidade": [
+        9,
+        1,
+        2
+       ],
+       "espaco": [
+        7,
+        1,
+        6
+       ],
+       "variar": 0.6
+      }
+     },
+     {
+      "modelo": "natureza/tree_default",
+      "posicao": [
+       -6,
+       0,
+       4
+      ],
+      "cor": "#a8a477"
+     },
+     {
+      "modelo": "natureza/tree_oak",
+      "posicao": [
+       6.5,
+       0,
+       4
+      ],
+      "cor": "#a8a477"
+     },
+     {
+      "modelo": "carros/sedan",
+      "posicao": [
+       -4,
+       0,
+       9.5
+      ],
+      "rotacao": [
+       0,
+       90,
+       0
+      ],
+      "cor": "#ffffff"
+     }
+    ],
+    "chao": "#748158"
+   },
+   "pecas": [
+    {
+     "tipo": "anotacao",
+     "texto": "placa solar",
+     "ancora": [
+      0,
+      4.4,
+      1.6
+     ],
+     "lado": "esquerda",
+     "entraEm": "palavra:placa"
+    }
+   ]
+  },
+  {
+   "narracao": "Mas *metade delas* passa a tarde desligada.",
+   "entrada": "corte",
+   "palco3d": {
+    "luz": "poeira",
+    "neblina": 45,
+    "miniatura": 0.7,
+    "camera": [
+     {
+      "em": 0,
+      "posicao": [
+       5,
+       13,
+       15
+      ],
+      "olhaPara": [
+       0,
+       4,
+       1.5
+      ],
+      "fov": 40
+     },
+     {
+      "em": "fim-da-narracao",
+      "posicao": [
+       4,
+       12,
+       13
+      ],
+      "olhaPara": [
+       0,
+       4,
+       1.5
+      ]
+     }
+    ],
+    "objetos": [
+     {
+      "modelo": "bairro/building-type-h",
+      "posicao": [
+       0,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-a",
+      "posicao": [
+       -13,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-p",
+      "posicao": [
+       13,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-j",
+      "posicao": [
+       -7,
+       0,
+       -16
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-h",
+      "posicao": [
+       8,
+       0,
+       -16
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/fence-1x4",
+      "posicao": [
+       -13,
+       0,
+       4.2
+      ],
+      "escala": 1.4
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -21,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -14,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -7,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       0,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       7,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       14,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       21,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "natureza/tree_oak",
+      "posicao": [
+       0,
+       0,
+       -30
+      ],
+      "cor": "#a8a477",
+      "repetir": {
+       "quantidade": [
+        9,
+        1,
+        2
+       ],
+       "espaco": [
+        7,
+        1,
+        6
+       ],
+       "variar": 0.6
+      }
+     },
+     {
+      "modelo": "natureza/tree_default",
+      "posicao": [
+       -6,
+       0,
+       4
+      ],
+      "cor": "#a8a477"
+     },
+     {
+      "modelo": "natureza/tree_oak",
+      "posicao": [
+       6.5,
+       0,
+       4
+      ],
+      "cor": "#a8a477"
+     },
+     {
+      "modelo": "carros/sedan",
+      "posicao": [
+       -4,
+       0,
+       9.5
+      ],
+      "rotacao": [
+       0,
+       90,
+       0
+      ],
+      "cor": "#ffffff"
+     }
+    ],
+    "chao": "#748158"
+   },
+   "pecas": [
+    {
+     "tipo": "marca-x",
+     "entraEm": "palavra:metade",
+     "ancoras": [
+      [
+       -3.1,
+       4.05,
+       1.95
+      ],
+      [
+       -2.1,
+       4.05,
+       1.95
+      ],
+      [
+       0.5,
+       4.05,
+       1.95
+      ]
+     ],
+     "tamanho": 80
+    }
+   ]
+  },
+  {
+   "narracao": "E quem decide isso *não é o dono*.",
+   "entrada": "corte",
+   "palco3d": {
+    "luz": "poeira",
+    "neblina": 45,
+    "miniatura": true,
+    "camera": [
+     {
+      "em": 0,
+      "posicao": [
+       22,
+       13,
+       34
+      ],
+      "olhaPara": [
+       0,
+       1,
+       -6
+      ],
+      "fov": 46
+     },
+     {
+      "em": "fim-da-narracao",
+      "posicao": [
+       18,
+       11,
+       28
+      ],
+      "olhaPara": [
+       0,
+       1,
+       -6
+      ]
+     }
+    ],
+    "objetos": [
+     {
+      "modelo": "bairro/building-type-h",
+      "posicao": [
+       0,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-a",
+      "posicao": [
+       -13,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-p",
+      "posicao": [
+       13,
+       0,
+       0
+      ],
+      "rotacao": [
+       0,
+       180,
+       0
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-j",
+      "posicao": [
+       -7,
+       0,
+       -16
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/building-type-h",
+      "posicao": [
+       8,
+       0,
+       -16
+      ],
+      "variacao": "terracota"
+     },
+     {
+      "modelo": "bairro/fence-1x4",
+      "posicao": [
+       -13,
+       0,
+       4.2
+      ],
+      "escala": 1.4
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -21,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -14,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       -7,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       0,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       7,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       14,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "ruas/road-straight",
+      "posicao": [
+       21,
+       0,
+       8
+      ]
+     },
+     {
+      "modelo": "natureza/tree_oak",
+      "posicao": [
+       0,
+       0,
+       -30
+      ],
+      "cor": "#a8a477",
+      "repetir": {
+       "quantidade": [
+        9,
+        1,
+        2
+       ],
+       "espaco": [
+        7,
+        1,
+        6
+       ],
+       "variar": 0.6
+      }
+     },
+     {
+      "modelo": "natureza/tree_default",
+      "posicao": [
+       -6,
+       0,
+       4
+      ],
+      "cor": "#a8a477"
+     },
+     {
+      "modelo": "natureza/tree_oak",
+      "posicao": [
+       6.5,
+       0,
+       4
+      ],
+      "cor": "#a8a477"
+     },
+     {
+      "modelo": "carros/sedan",
+      "posicao": [
+       -4,
+       0,
+       9.5
+      ],
+      "rotacao": [
+       0,
+       90,
+       0
+      ],
+      "cor": "#ffffff"
+     },
+     {
+      "modelo": "comercio/building-l",
+      "posicao": [
+       -20,
+       0,
+       -24
+      ],
+      "variacao": "terracota"
+     }
+    ],
+    "chao": "#748158"
+   },
+   "pecas": [
+    {
+     "tipo": "manchete",
+     "data": "30/11",
+     "fonte": "teste do estúdio",
+     "titulo": "Quem liga e desliga *as placas* do bairro",
+     "nota": "exemplo, não é notícia real",
+     "entraEm": 0.2
+    },
+    {
+     "tipo": "alvo",
+     "ancora": [
+      -20,
+      17,
+      -24
+     ],
+     "entraEm": "palavra:dono"
+    }
+   ]
+  }
+ ]
+}

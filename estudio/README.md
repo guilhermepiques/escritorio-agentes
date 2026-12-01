@@ -121,10 +121,12 @@ Uma cena com `palco3d` desenha um mundo 3D low-poly no lugar do fundo. As peças
 
 ```jsonc
 "palco3d": {
-  "luz": "dia",                 // dia | tarde | noite | estudio
+  "luz": "poeira",              // poeira (o das referências) | dia | tarde | noite | estudio
+  "miniatura": true,            // desfoque no alto e no pé (maquete); número = força
+  "ceuTopo": "#b9a08e",         // opcional: alto do céu (degradê até "ceu")
   "ceu": "#e3f3ff",             // opcional (cada luz tem o seu)
   "chao": "#c49a6c",            // cor do chão; false = sem chão
-  "neblina": true,              // some ao longe (padrão: ligada)
+  "neblina": true,              // some ao longe (padrão: ligada, a 30 m); um número = onde começa (70 para cenas com modelos baixados)
   "deriva": 0.15,               // balanço leve da câmera (0 = parada)
   "tremor": { "de": "palavra:bum", "ate": "palavra:bum+0.4", "forca": 0.15 },
   "camera": [                   // pontos-chave; entre eles a câmera desliza
@@ -142,6 +144,9 @@ Uma cena com `palco3d` desenha um mundo 3D low-poly no lugar do fundo. As peças
 }
 ```
 
+- **Paleta:** modelos baixados aceitam `"variacao"` (outra paleta do pacote). Por exemplo, `"terracota"` em `bairro`, `comercio` e `ruas` dá telhado de barro.
+- **Peças presas a objetos:** uma peça com `"ancora": [x, y, z]` acompanha esse ponto do palco quando a câmera anda (ver CATALOGO, "Peças soltas").
+- **Modelos baixados (prefira):** `"modelo": "bairro/building-type-h"`, no formato `pacote/nome`. São modelos prontos (CC0) com bem mais acabamento, em metros reais. Para escolher, veja `modelos3d/<pacote>/catalogo.jpg`. Regras em `modelos3d/LEIA-ME.md`. Se a pasta não existir, rode `npm run modelos`.
 - **Medidas:** em metros, mais ou menos. Uma pessoa tem 1,9 m e uma casa tem 2 m de largura. O `y` é a altura, e todo modelo tem a base no chão: `y = 0` deixa ele em pé no chão.
 - **Rotação:** em graus, `[x, y, z]`. O `y` gira o objeto em volta de si mesmo, como quem vira de lado.
 - **Câmera:** `posicao` é onde ela está e `olhaPara` é o ponto que ela mira. O `fov` é o zoom: menor aproxima, maior abre. O padrão é 50. Na tela em pé, abra mais do que você abriria na horizontal.

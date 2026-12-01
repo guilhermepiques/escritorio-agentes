@@ -1,0 +1,56 @@
+{
+  "bairro": {
+    "escala": 7,
+    "descricao": "casas de bairro, cercas, caminhos, árvores",
+    "origem": "Kenney — city-kit-suburban",
+    "licenca": "CC0 1.0"
+  },
+  "comercio": {
+    "escala": 7,
+    "descricao": "prédios, lojas, arranha-céus, toldos",
+    "origem": "Kenney — city-kit-commercial",
+    "licenca": "CC0 1.0"
+  },
+  "ruas": {
+    "escala": 7,
+    "descricao": "ruas, cruzamentos, pontes, postes, placas, semáforos",
+    "origem": "Kenney — city-kit-roads",
+    "licenca": "CC0 1.0"
+  },
+  "carros": {
+    "escala": 1.7,
+    "descricao": "carros, caminhões, ambulância, polícia, táxi, cones, peças",
+    "origem": "Kenney — car-kit",
+    "licenca": "CC0 1.0"
+  },
+  "moveis": {
+    "escala": 2.1,
+    "descricao": "móveis de casa: sala, quarto, cozinha, banheiro, eletrônicos",
+    "origem": "Kenney — furniture-kit",
+    "licenca": "CC0 1.0"
+  },
+  "natureza": {
+    "escala": 3,
+    "descricao": "árvores, pedras, plantas, flores, cogumelos, terreno",
+    "origem": "Kenney — nature-kit",
+    "licenca": "CC0 1.0"
+  },
+  "comida": {
+    "escala": 0.4,
+    "descricao": "comidas e utensílios de cozinha",
+    "origem": "Kenney — food-kit",
+    "licenca": "CC0 1.0"
+  },
+  "personagens": {
+    "escala": 2.3,
+    "descricao": "personagens pequenos, com animações",
+    "origem": "Kenney — mini-characters",
+    "licenca": "CC0 1.0"
+  },
+  "objetos": {
+    "escala": 3,
+    "descricao": "barracas, ferramentas, caixas, fogueira, barris",
+    "origem": "Kenney — survival-kit",
+    "licenca": "CC0 1.0"
+  }
+}

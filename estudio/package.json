@@ -9,6 +9,7 @@
     "quadros": "node scripts/render.mjs --quadros",
     "sons": "node scripts/gerar-sons.mjs",
     "vozes": "node scripts/vozes.mjs",
+    "modelos": "python scripts/baixar_modelos.py",
     "studio": "remotion studio src/index.ts"
   },
   "dependencies": {
