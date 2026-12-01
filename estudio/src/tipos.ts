@@ -93,6 +93,8 @@ export type Palco3D = {
   oclusao?: boolean | number; // sombra de contato (padrão 1)
   brilhoLuzes?: boolean | number; // brilho em volta do que acende (padrão 0.6)
   miniatura?: boolean | number; // desfoque no alto e no pé (efeito maquete)
+  hdri?: string | false; // foto de céu 360° que ilumina e reflete (o render escolhe pela luz)
+  ambiente?: number; // força da luz da HDRI (padrão da luz)
   chao?: string | false;
   neblina?: boolean | number; // número = distância (m) onde a neblina começa
   deriva?: number;

@@ -124,6 +124,7 @@ Uma cena com `palco3d` desenha um mundo 3D low-poly no lugar do fundo. As peças
   "luz": "poeira",              // poeira (o das referências) | dia | tarde | noite | estudio
   "miniatura": true,            // desfoque no alto e no pé (maquete); número = força
   "ceuTopo": "#b9a08e",         // opcional: alto do céu (degradê até "ceu")
+  "hdri": "poeira",             // opcional: foto de céu 360° que ilumina e reflete (cada luz já tem a sua; false desliga)
   "ceu": "#e3f3ff",             // opcional (cada luz tem o seu)
   "chao": "#c49a6c",            // cor do chão; false = sem chão
   "neblina": true,              // some ao longe (padrão: ligada, a 30 m); um número = onde começa (70 para cenas com modelos baixados)

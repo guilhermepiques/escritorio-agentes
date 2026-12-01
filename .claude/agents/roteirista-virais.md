@@ -65,6 +65,8 @@ Regras do roteiro:
 - **Gancho em até 2 s**, e ele tem que ser cumprido no vídeo (nada de isca falsa).
 - **Na tela:** até 6 palavras por cena; o texto da tela **complementa** a narração e não precisa repetir tudo.
 - **Destaques na narração:** com a legenda `editorial`, ponha entre `*asteriscos*` o trecho que é a ideia da cena (`"vai poder *desligar a sua usina*"`). Ele aparece em itálico colorido. Use 1 ou 2 por cena.
+- **Câmera de Reels:** em cena 3D, dirija a câmera com os movimentos de "Câmera de Reels" do `estudio/CATALOGO.md` (empurrão, mergulho, órbita, passagem, recuo, corte seco), trocando de ângulo a cada 1,5 a 3 s e chegando no objeto na palavra que fala dele.
+- **Objeto principal:** diga qual é o objeto principal do vídeo e como ele é de verdade ("placa solar azul-escura com moldura de alumínio, células visíveis"). O Edu faz um modelo bem feito só para ele.
 - **Marcações à mão:** no palco 3D, peça `anotacao` (nome de algo com seta), `marca-x` (o que foi cortado ou desligado), `alvo` ("é aqui") e `manchete` (a notícia que é a fonte). Diga em que objeto e em que palavra.
 - **Narração:** português do Brasil falado, frases curtas, como se fala. Números por extenso quando soar melhor. Ela vai ser lida por voz de IA: nada de abreviação, emoji ou símbolo na narração.
 - **Quiz:** a resposta só aparece depois da contagem; deixe tempo para pensar (2 a 4 s por pergunta).

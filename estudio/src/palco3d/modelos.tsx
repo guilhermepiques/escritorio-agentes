@@ -23,6 +23,7 @@ export const Mat: React.FC<{ c: string; metal?: number; brilho?: number }> = ({ 
       opacity={a.opacidade}
       emissive={a.emissivo ?? '#000000'}
       emissiveIntensity={a.emissivo ? a.forca : 0}
+      envMapIntensity={1 + (brilho ?? a.brilho) * 3}
     />
   );
 };

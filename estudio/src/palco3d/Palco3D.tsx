@@ -3,7 +3,7 @@
 // A única exceção é a PosProducao, que usa useFrame só para DESENHAR o quadro (sem mexer em nada).
 import React, { useLayoutEffect, useMemo, useRef } from 'react';
 import { ThreeCanvas } from '@remotion/three';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useFrame, useLoader, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import type { Group } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
@@ -11,7 +11,8 @@ import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/examples/jsm/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { AbsoluteFill, random, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
+import { AbsoluteFill, random, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Objeto3D, Palco3D as TPalco } from '../tipos';
 import { CURVAS, cl01, graus, lerp, lerp3, v3, type V3 } from './anim';
 import { poseCamera } from './camera';
@@ -74,6 +75,58 @@ const Ceu: React.FC<{ topo: string; horizonte: string }> = ({ topo, horizonte })
 };
 
 /**
+ * Deixa qualquer HDRI com o mesmo brilho: corta o disco do sol (a sombra e o brilho do sol vêm do
+ * nosso sol direcional) e ajusta o brilho médio para 1. Assim trocar de HDRI muda a COR da luz,
+ * nunca estoura a cena. Feito uma vez por textura.
+ */
+function normalizarHdri(tx: THREE.Texture) {
+  if (tx.userData.normalizada) return;
+  const img = tx.image as { data: Float32Array };
+  const d = img.data;
+  const lum = (i: number) => 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+  // teto: um pouco acima dos 0,5% mais claros (só o disco do sol passa disso)
+  const amostras: number[] = [];
+  for (let i = 0; i < d.length; i += 4 * 97) amostras.push(lum(i));
+  amostras.sort((a, b) => a - b);
+  const teto = (amostras[Math.floor(amostras.length * 0.995)] || 1) * 1.5;
+  let soma = 0;
+  for (let i = 0; i < d.length; i += 4) {
+    const l = lum(i);
+    if (l > teto) {
+      const f = teto / l;
+      d[i] *= f;
+      d[i + 1] *= f;
+      d[i + 2] *= f;
+    }
+    soma += Math.min(l, teto);
+  }
+  const media = soma / (d.length / 4) || 1;
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] /= media;
+    d[i + 1] /= media;
+    d[i + 2] /= media;
+  }
+  tx.needsUpdate = true;
+  tx.userData.normalizada = true;
+}
+
+/**
+ * Luz de ambiente vinda de uma foto de céu 360° (HDRI): ilumina por todos os lados com as cores
+ * do céu de verdade e aparece nos reflexos (vidro, carro, placa solar). O céu que se VÊ continua
+ * sendo o degradê (direção de arte); a HDRI só ilumina.
+ */
+const Ambiente: React.FC<{ nome: string; forca: number; giro: number }> = ({ nome, forca, giro }) => {
+  const hdr = useLoader(HDRLoader, staticFile(`hdri/${nome}.hdr`), (l) => l.setDataType(THREE.FloatType));
+  const { scene } = useThree();
+  normalizarHdri(hdr);
+  hdr.mapping = THREE.EquirectangularReflectionMapping;
+  scene.environment = hdr;
+  scene.environmentIntensity = forca;
+  scene.environmentRotation.set(0, (giro * Math.PI) / 180, 0);
+  return null;
+};
+
+/**
  * Pós-produção: sombra de contato (oclusão ambiente, o "cantinho escuro" que dá peso aos objetos)
  * e brilho em volta do que acende. Só desenha o quadro: nenhuma animação aqui.
  */
@@ -88,7 +141,7 @@ const PosProducao: React.FC<{ oclusao: number; brilho: number }> = ({ oclusao, b
       ao.updateGtaoMaterial({ radius: 1.2, distanceExponent: 1.5, thickness: 2, scale: 1 });
       c.addPass(ao);
     }
-    if (brilho > 0) c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), brilho, 0.5, 0.92));
+    if (brilho > 0) c.addPass(new UnrealBloomPass(new THREE.Vector2(size.width, size.height), brilho, 0.5, 1.3));
     c.addPass(new OutputPass());
     return c;
   }, [gl, scene, camera, size.width, size.height, oclusao, brilho]);
@@ -232,14 +285,17 @@ export const Palco3D: React.FC<{ palco: TPalco }> = ({ palco }) => {
   const neblina = typeof palco.neblina === 'number' ? palco.neblina : 30;
   const oclusao = palco.oclusao === false ? 0 : typeof palco.oclusao === 'number' ? palco.oclusao : 1;
   const brilho = palco.brilhoLuzes === false ? 0 : typeof palco.brilhoLuzes === 'number' ? palco.brilhoLuzes : 0.6;
+  // gira a HDRI para o sol da foto ficar do mesmo lado do sol que faz a sombra
+  const giroSol = (Math.atan2(luz.posSol[0], luz.posSol[2]) * 180) / Math.PI;
   const miniatura = palco.miniatura === true ? 1 : typeof palco.miniatura === 'number' ? palco.miniatura : 0;
   return (
     <AbsoluteFill>
       <ThreeCanvas width={width} height={height} shadows="percentage" camera={{ fov: 50, near: 0.1, far: 400, position: [7, 6, 11] }} gl={{ antialias: true }}>
         <Ceu topo={topo} horizonte={horizonte} />
         {palco.neblina !== false ? <fog attach="fog" args={[horizonte, neblina, neblina * 3]} /> : null}
-        <hemisphereLight args={[luz.hemiCeu, luz.hemiChao, luz.hemi]} />
-        <ambientLight intensity={luz.amb} />
+        {palco.hdri ? <Ambiente nome={palco.hdri} forca={palco.ambiente ?? 0.3} giro={giroSol} /> : null}
+        <hemisphereLight args={[luz.hemiCeu, luz.hemiChao, palco.hdri ? luz.hemi * 0.35 : luz.hemi]} />
+        <ambientLight intensity={palco.hdri ? 0 : luz.amb} />
         <directionalLight
           position={luz.posSol}
           intensity={luz.sol}
@@ -260,7 +316,7 @@ export const Palco3D: React.FC<{ palco: TPalco }> = ({ palco }) => {
         {chao ? (
           <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
             <planeGeometry args={[400, 400]} />
-            <meshStandardMaterial color={chao} roughness={1} />
+            <meshStandardMaterial color={chao} roughness={1} envMapIntensity={1} />
           </mesh>
         ) : null}
         {(palco.objetos ?? []).map((o, i) => (

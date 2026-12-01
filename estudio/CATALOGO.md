@@ -237,6 +237,39 @@ Luz: `poeira`, `dia`, `tarde`, `noite` ou `estudio` (fundo liso, bom para close 
 - Árvores com `"cor": "#a8a477"` (verde oliva).
 - Exemplo completo: `exemplos/teste-editorial.json`.
 
+### Câmera de Reels (vale para todo vídeo em 3D)
+
+A câmera das referências **nunca para e anda rápido**. Regras:
+
+- **Troque de ângulo a cada 1,5 a 3 s.** Pode ser um movimento novo na mesma cena (mais um ponto em `camera`) ou um corte seco para outra cena com os mesmos `objetos` e outra câmera (`"entrada": "corte"`).
+- **Toda cena tem movimento** do começo ao fim: um ponto-chave no `"em": 0` e outro perto do fim da fala. Nada de plano aberto parado.
+- **Não repita o mesmo movimento** em duas cenas seguidas.
+- **Movimento com intenção:** a câmera chega ao que a fala está dizendo **na palavra** (`"em": "palavra:X"`) e termina o movimento antes da próxima frase.
+- **Curvas:** use `"suave": "rapido"` para chegar rápido e assentar devagar, que é o padrão dos Reels. `"suave"` serve para movimentos longos. `"linear"` só em passagens contínuas.
+- **Impacto:** nas palavras fortes, um `tremor` curto (0,3 s, `forca` 0.1).
+
+Receitas (O = o objeto, h = a altura dele; troque os números pela cena):
+
+| Movimento | Como fazer | Duração |
+|---|---|---|
+| **Empurrão** | mesma direção, a câmera chega 40 a 50% mais perto de O (`suave: rapido`) | 1 a 2 s |
+| **Mergulho do drone** | começa alto e longe (O + `[15, 20, 25]`) e termina perto, por cima de O (O + `[2, h + 3, 4]`), mirando O | 1,5 a 2,5 s |
+| **Órbita** | 3 ou 4 pontos em volta de O, na mesma altura e distância, girando 60 a 120° | 2 a 3 s |
+| **Passagem rente** | câmera baixa (`y` de 1 a 2) andando de lado, com objetos passando na frente (dá profundidade) | 2 a 3 s |
+| **Revelação subindo** | começa baixa, atrás de algo, e sobe até mostrar a cena inteira | 1,5 a 2,5 s |
+| **Recuo** | o contrário do empurrão: sai do detalhe e mostra o todo (bom para "e isso acontece em X casas") | 1,5 a 2 s |
+| **Corte seco** | cena nova, mesmos `objetos`, outro ângulo e outra distância, `"entrada": "corte"` | instantâneo |
+
+Exemplo de mergulho na palavra "telhado":
+
+```jsonc
+"camera": [
+  { "em": 0, "posicao": [18, 22, 28], "olhaPara": [0, 0, 0], "fov": 40 },
+  { "em": "palavra:telhado", "posicao": [3, 9, 6], "olhaPara": [0, 4, 0], "fov": 40, "suave": "rapido" },
+  { "em": "fim-da-narracao", "posicao": [2, 8, 5], "olhaPara": [0, 4, 0] }
+]
+```
+
 O palco já faz sozinho: sombra de contato nos cantos (`"oclusao"`, `false` desliga), brilho em volta do que acende (`"brilhoLuzes"`) e vinheta leve.
 
 Faltou um modelo, como um micro-ondas, uma asa ou uma usina? **Descreva na direção.** O Edu procura nos pacotes (`modelos3d/`). Se não houver, ele monta o modelo com formas simples e ele entra nesta tabela (`COMO-CRIAR-PECA.md`, seção "Modelo 3D novo").

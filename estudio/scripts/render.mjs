@@ -51,7 +51,11 @@ function animacoesGlb(arquivo) {
   const j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString('utf8'));
   return (j.animations ?? []).map((a) => a.name ?? '');
 }
-const GLB_USADOS = new Set(); // "pacote/nome" usados no vídeo (só eles vão para a pasta pública)
+const GLB_USADOS = new Set();
+// HDRI (foto de céu 360°, Poly Haven, CC0) de cada luz do palco; "hdri" no palco3d troca ou desliga (false)
+const HDRI_DA_LUZ = { dia: 'nublado', tarde: 'por-do-sol', poeira: 'poeira', noite: 'noite', estudio: 'estudio' };
+const HDRI_USADAS = new Set();
+let avisoHdri = false; // "pacote/nome" usados no vídeo (só eles vão para a pasta pública)
 const VOZES = {
   francisca: 'pt-BR-FranciscaNeural',
   antonio: 'pt-BR-AntonioNeural',
@@ -253,6 +257,18 @@ function resolverPalco(palco, ctx, onde) {
     return s;
   };
   if (r.luz !== undefined && !LUZES3D.includes(r.luz)) falhar(`${onde}: luz "${r.luz}" não existe. Opções: ${LUZES3D.join(', ')}`);
+  {
+    const nome = r.hdri === false ? false : (r.hdri ?? HDRI_DA_LUZ[r.luz ?? 'dia']);
+    if (nome && !existsSync(join(PASTA_MODELOS3D, 'hdri', `${nome}.hdr`))) {
+      if (r.hdri !== undefined) falhar(`${onde}: a HDRI "${nome}" não existe. Opções: ${Object.values(HDRI_DA_LUZ).filter((v, i, a) => a.indexOf(v) === i).join(', ')} ou false`);
+      if (!avisoHdri) console.log('      aviso: sem as HDRIs (rode npm run modelos); o palco fica com a luz simples');
+      avisoHdri = true;
+      r.hdri = false;
+    } else {
+      r.hdri = nome;
+      if (nome) HDRI_USADAS.add(nome);
+    }
+  }
   if (r.tremor) r.tremor = { ...r.tremor, de: tempo(r.tremor.de ?? 0, `${onde}, tremor.de`), ate: tempo(r.tremor.ate ?? 0, `${onde}, tremor.ate`) };
   r.camera = (r.camera ?? []).map((c, i) => {
     const o = `${onde}, camera[${i}]`;
@@ -265,7 +281,8 @@ function resolverPalco(palco, ctx, onde) {
     if (typeof ob?.modelo === 'string' && ob.modelo.includes('/')) {
       const [pacote, ...resto] = ob.modelo.split('/');
       const nomeModelo = resto.join('/');
-      const info = PACOTES3D[pacote];
+      // "extra/<nome>": modelo avulso baixado na hora (modelos3d/extra/<nome>.glb, tamanho original; ajuste com "escala")
+      const info = pacote === 'extra' ? { escala: 1 } : PACOTES3D[pacote];
       if (!info) falhar(`${o}: pacote 3D "${pacote}" não existe. Opções: ${Object.keys(PACOTES3D).join(', ')} (ver modelos3d/LEIA-ME.md)`);
       if (!existsSync(join(PASTA_MODELOS3D, pacote, `${nomeModelo}.glb`)))
         falhar(`${o}: o pacote "${pacote}" não tem o modelo "${nomeModelo}". Veja modelos3d/${pacote}/catalogo.jpg e LISTA.md`);
@@ -485,6 +502,10 @@ async function principal() {
 
   console.log(`[1/3] Voz e tempos (${video.cenas?.length ?? 0} cenas)...`);
   const props = montar(video, pastaPublica, pastaCache);
+  for (const h of HDRI_USADAS) {
+    mkdirSync(join(pastaPublica, 'hdri'), { recursive: true });
+    cpSync(join(PASTA_MODELOS3D, 'hdri', `${h}.hdr`), join(pastaPublica, 'hdri', `${h}.hdr`));
+  }
   // modelos 3D baixados: só os usados, com a textura do pacote
   for (const usado of GLB_USADOS) {
     const [pacote, ...resto] = usado.split('/');

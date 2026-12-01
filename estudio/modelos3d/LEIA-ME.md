@@ -44,11 +44,25 @@ No `palco3d`, use `"modelo": "<pacote>/<nome>"`:
 
 A escala de cada pacote fica em `pacotes.json`. O `render.mjs` lê esse arquivo, e o script `scripts/baixar_modelos.py` o grava.
 
+## Modelo avulso
+
+Um modelo baixado na hora (ver `FONTES.md`) vai em `modelos3d/extra/<nome>.glb` e entra no palco como `"modelo": "extra/<nome>"`.
+- Ele vem no tamanho original do arquivo: acerte com `escala` e confira no `npm run quadros`.
+- A base vai para o chão e o centro para a origem, como nos outros.
+
 ## Pacote novo
 
 1. Ache um pacote com licença **CC0** e arquivos `.glb`. Bons lugares: kenney.nl, quaternius.com e poly.pizza (lá, só os modelos marcados CC0).
 2. Se for da Kenney, acrescente uma linha em `PACOTES` no `scripts/baixar_modelos.py` com a chave em português, o nome do pacote no site e a escala. Para achar a escala, meça um objeto conhecido no `LISTA.md` e ajuste até ele dar a medida real. Depois rode `npm run modelos -- <chave>`.
 3. Registre a licença no `LICENCAS.md` e a linha na tabela acima.
+
+## Iluminação (HDRI)
+
+Cada luz do palco usa uma foto de céu 360° (`hdri/`, Poly Haven, CC0) que ilumina a cena com as cores de um céu de verdade e aparece nos reflexos.
+- O céu que se vê no vídeo continua sendo o degradê.
+- O palco corta o sol da foto e acerta o brilho sozinho.
+- Objetos com `"brilho"` (0 a 1) refletem bastante, como vidro, metal, carro novo e placa solar. Os foscos recebem só a luz.
+- No `palco3d`, `"hdri": "nublado"` troca a foto (`poeira`, `por-do-sol`, `nublado`, `noite`, `estudio`), `"hdri": false` desliga e `"ambiente"` muda a força (padrão 0.3).
 
 ## Licença
 

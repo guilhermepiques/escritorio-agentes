@@ -117,6 +117,8 @@ const Modelo: React.FC<Props & { paleta?: THREE.Texture }> = ({ glb, t, tinta, a
       m.metalness = a.brilho * 0.5;
       m.roughness = 0.85 - a.brilho * 0.6;
     }
+    // reflexo da HDRI: pouco no que é fosco, bastante no que tem "brilho" (vidro, metal, placa solar)
+    m.envMapIntensity = 1 + a.brilho * 3;
     if (m.emissive) {
       m.emissive.set(a.emissivo ?? '#000000');
       m.emissiveIntensity = a.emissivo ? a.forca : 0;

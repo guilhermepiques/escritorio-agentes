@@ -47,6 +47,36 @@ PACOTES = {
 
 AGENTE = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"
 
+# fotos de céu 360° (HDRI) do Poly Haven, CC0: iluminam o palco e dão reflexo de verdade
+# luz do palco3d → nome no polyhaven.com
+HDRIS = {
+    "poeira": "spruit_sunrise",
+    "por-do-sol": "kloppenheim_06_puresky",
+    "nublado": "kloofendal_48d_partly_cloudy_puresky",
+    "noite": "moonless_golf",
+    "estudio": "studio_small_09",
+}
+
+
+def baixar_hdris(refazer):
+    pasta = os.path.join(DESTINO, "hdri")
+    os.makedirs(pasta, exist_ok=True)
+    for nome, ident in HDRIS.items():
+        arquivo = os.path.join(pasta, f"{nome}.hdr")
+        if os.path.exists(arquivo) and not refazer:
+            continue
+        req = urllib.request.Request(f"https://api.polyhaven.com/files/{ident}", headers={"User-Agent": AGENTE})
+        url = json.loads(urllib.request.urlopen(req, timeout=60).read())["hdri"]["1k"]["hdr"]["url"]
+        req = urllib.request.Request(url, headers={"User-Agent": AGENTE})
+        with urllib.request.urlopen(req, timeout=600) as r, open(arquivo + ".parcial", "wb") as f:
+            shutil.copyfileobj(r, f)
+        os.replace(arquivo + ".parcial", arquivo)
+        print(f"  hdri {nome}: {ident} (Poly Haven, CC0)")
+    with open(os.path.join(pasta, "LICENCA.txt"), "w", encoding="utf-8") as f:
+        f.write("HDRIs do Poly Haven (polyhaven.com), licença CC0 1.0 (domínio público).\n")
+        for nome, ident in HDRIS.items():
+            f.write(f"{nome}.hdr = https://polyhaven.com/a/{ident}\n")
+
 
 def baixar_kenney(slug, arquivo):
     """Baixa um pacote pelo próprio botão do site ("Continue without donating")."""
@@ -284,6 +314,8 @@ def main():
         if pedidos and chave not in pedidos:
             continue
         preparar(chave, slug, escala, refazer)
+    if not pedidos or "hdri" in pedidos:
+        baixar_hdris(refazer)
     prontos = {
         chave: {"escala": escala, "descricao": desc, "origem": f"Kenney — {slug}", "licenca": "CC0 1.0"}
         for chave, (slug, escala, desc) in PACOTES.items()
