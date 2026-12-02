@@ -5,6 +5,8 @@ crescimento/*
 crescimento/pautas/*
 crescimento/videos/*
 !crescimento/**/.gitkeep
+/cortes/
+.remotion/
 producao/
 metricas/
 relatorios/
@@ -30,3 +32,4 @@ estudio/modelos3d/*/
 
 # Escritório visual (o log mostra o IP do PC na rede de casa)
 escritorio/servidor.log
+ferramentas/cortes/modelos/

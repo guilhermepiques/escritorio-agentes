@@ -93,7 +93,7 @@ As regras das plataformas, com fontes, estão em [`pesquisa/regras-plataformas.m
 | ~01/12/2026 | Começar a postar **3 vídeos por dia** no TikTok + Reels | dono posta |
 | Dezembro em diante | Sessões dos agentes de produto (revisar os rascunhos de `.claude/agents/`), criação do nome da marca e entrada na Shopee | dono + Claude |
 
-**Regra para os vídeos virais:** o caçador descobre o **formato** que viraliza; o produtor faz a **nossa versão**, com roteiro e visual próprios. Nunca copiar nem repostar o vídeo de outra pessoa (é "não original", perde alcance e viola as regras). A conta pessoal pode usar os sons em alta do TikTok.
+**Regra para os vídeos virais:** o caçador descobre o **formato** que viraliza; o produtor faz a **nossa versão**, com roteiro e visual próprios. Nunca copiar nem repostar o vídeo de outra pessoa (é "não original", perde alcance e viola as regras). A conta pessoal pode usar os sons em alta do TikTok. **Exceção (01/12/2026):** cortes de podcasts com autorização registrada, na sala de cortes (seção 8, "Sala de cortes").
 
 ## 8. Equipes e escritório visual (decidido em 25/11/2026)
 
@@ -158,6 +158,16 @@ As regras das plataformas, com fontes, estão em [`pesquisa/regras-plataformas.m
 - **Como os dados chegam:** o servidor passa a **ler** `crescimento/videos/<id>/` e `crescimento/pautas/` (nunca grava) e serve os arquivos de cada vídeo em `/api/video/<id>/<arquivo>`, com o vídeo em pedaços (Range) para o celular tocar. Os formatos de `equipe.json`, `estado/agentes/<id>.json` e `eventos.jsonl` e o `ferramentas/escritorio.mjs` não mudaram.
 - **No PC** a barra de botões fica no alto à direita e o painel abre na lateral, abaixo dela. **No celular em pé** a barra fica embaixo e o painel sobe de baixo.
 - **Fica para a v3:** ao dar zoom, mudar um pouco a perspectiva, como nos jogos de RPG, para deixar de ser 100% 2D. O dono acha que é difícil e deixou para depois.
+
+### Sala de cortes (decidido em 01/12/2026)
+
+- **Por quê:** o dono acha que cortes dão mais view e engajamento e gastam menos tokens que os vídeos de IA. Os sites de cortes prontos não serviram (quso.ai sem plano grátis, Flowjin trava no login, OpusClip grátis com marca d'água). Por isso o cortador é local e de custo zero: yt-dlp + faster-whisper + opencv + ffmpeg + o estúdio.
+- **Regra nova (exceção à regra dos virais da seção 7):** pode cortar vídeo de outra pessoa **só** de podcast com **autorização registrada** em `cortes/fontes.md`: regra pública de cortes do próprio podcast (link e data) ou autorização por escrito (print em `cortes/autorizacoes/`). Sem registro, não corta. Todo corte tem edição nova (trecho, gancho, legenda, enquadramento), crédito e link do episódio completo na legenda do post (sem crédito escrito na tela, pedido do dono em 01/12/2026).
+- **Risco aceito e conhecido:** uma conta revogada por direitos autorais pode tirar o TikTok Shop de todas as contas do mesmo CPF. A regra de "só autorizado" não tem exceção.
+- **Mesma conta:** os cortes saem na conta do crescimento. Primeiro, um **teste de 3 dias** intercalando cortes e vídeos de IA; a tabela fica em `conhecimento/aprendizados.md` e a decisão final é do dono.
+- **Equipe:** Fernanda (fontes, só quando entra podcast novo) e Tiago (trechos e ganchos) são novos e ficam na **sala de cortes**. Edu (vídeo), Samanta (post), Renata (revisão) e Gerson (turno `/turno-cortes`) são compartilhados: nos turnos de cortes leem só `conhecimento/cortes.md`, para não pesar nos turnos de crescimento. Todos no Opus, com esforço por função (Tiago alto; os outros médio ou baixo).
+- **Fontes liberadas pelo dono (01/12/2026): Flow Podcast e Podpah, sem prova escrita.** A Fernanda não achou regra oficial atual de cortes de terceiros no Flow (ele tem canal próprio de cortes, o @cortesdoflow). O dono decidiu liberar os dois mesmo assim, porque conhece quem corta esses podcasts há tempos, e **assume o risco** de denúncia por direitos autorais. Crédito, link do episódio e gancho honesto continuam obrigatórios. O rascunho do pedido de autorização fica em `cortes/fontes.md`, caso ele queira a prova escrita depois. Se um dos dois pedir para parar, paramos na hora.
+- Cada corte escolhido vira uma pasta em `crescimento/videos/<data>-corte-<slug>/` (`formato: Corte`), para aparecer no painel Vídeos ao lado dos vídeos de IA. O material do episódio fica em `cortes/`, fora do Git.
 
 ## 9. Pontos em aberto
 

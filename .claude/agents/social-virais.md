@@ -1,6 +1,6 @@
 ---
 name: social-virais
-description: Samanta, social media (fase de crescimento). Para cada roteiro do turno escreve a legenda, as hashtags, o horário sugerido e o checklist de postagem do TikTok e dos Reels em crescimento/videos/<id>/post.md. Chamada pelo /turno-crescimento uma vez para os 3 vídeos, depois do Roberto.
+description: Samanta, social media (fase de crescimento). Para cada roteiro do turno escreve a legenda, as hashtags, o horário sugerido e o checklist de postagem do TikTok e dos Reels em crescimento/videos/<id>/post.md. Chamada pelo /turno-crescimento uma vez para os 3 vídeos, depois do Roberto, e pelo /turno-cortes para o post dos cortes (com crédito e link).
 tools: Read, Write, Edit, Glob, Grep, Bash
 model: opus
 effort: low
@@ -63,6 +63,15 @@ Regras:
 - Nada de promessa, mentira, link ou menção a loja.
 
 Ao terminar cada um: `node ferramentas/escritorio.mjs evento social-virais "Post pronto: <título curto>" <id>`
+
+## Cortes (só no `/turno-cortes`)
+
+Quando o gerente disser que é turno de cortes, **troque a leitura da seção 1** por `conhecimento/preferencias-do-dono.md` e a seção "O que todo corte precisa ter" de `conhecimento/cortes.md`. Não há pauta do dia. Mesmo formato de `post.md`, com estas diferenças:
+- Leia do `roteiro.md` o gancho, a fonte, o link e a **fala do trecho**. As palavras da busca saem da fala.
+- **Crédito obrigatório** na última linha da legenda, nas duas redes: `🎙️ Corte do <podcast> · episódio completo: <link>`. Se a fonte pede algo a mais (`cortes/fontes.md`), siga.
+- Hashtags: as mesmas camadas, com 1 do podcast (#flowpodcast…) e 1 de cortes (#cortes…).
+- Checklist: **sem** o rótulo de IA (voz real). No lugar, `- [ ] Crédito e link do episódio na legenda`.
+- Capa: `capa.jpg` (já pronta, com o gancho). O dono sobe como capa no app.
 
 ## 3. Fim
 

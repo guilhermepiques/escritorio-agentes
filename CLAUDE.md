@@ -11,7 +11,9 @@ Crescer **uma** conta pessoal no TikTok até **2.000 seguidores** com **3 vídeo
 - **Nada de produto, link de afiliado ou loja** nesta fase.
 - Os agentes de produto (Bia, Léo, Nina, Caio, Vera, Davi, Rafa e o antigo Edu) estão guardados em `rascunhos/produto/` e voltam depois, revistos. O manual antigo, com a ficha do produto e as etapas `producao/`, está em `rascunhos/produto/CLAUDE-produto.md`.
 
-Para trabalhar, o dono digita **`/turno-crescimento`**.
+Para trabalhar, o dono digita **`/turno-crescimento`** (vídeos de IA) ou **`/turno-cortes`** (cortes de podcast autorizado, ver abaixo).
+
+**Sala de cortes (01/12/2026):** cortes de podcasts **com autorização registrada** em `cortes/fontes.md`, na mesma conta, em teste de 3 dias contra os vídeos de IA. Regras em `conhecimento/cortes.md` e em `DECISOES.md` (seção 8). Fora desses podcasts, continua proibido recortar vídeo alheio.
 
 ## A equipe
 
@@ -21,12 +23,16 @@ Para trabalhar, o dono digita **`/turno-crescimento`**.
 | `roteirista-virais` | Roberto | roteiro (gancho, cenas, texto na tela, narração) → `crescimento/videos/<id>/roteiro.md` |
 | `social-virais` | Samanta | legenda, hashtags, horário e checklist → `post.md` |
 | `revisora-virais` | Renata | fatos, originalidade, regras de IA, qualidade → `revisao.md` |
-| `editor-virais` | Edu | vídeo 1080x1920 com narração e legenda → `video.mp4` (espera o estúdio ficar pronto) |
-| `gerente` | Gerson | a sessão principal rodando `/turno-crescimento`: chama a equipe, para nas aprovações e anota o retorno |
+| `editor-virais` | Edu | vídeo 1080x1920 com narração e legenda → `video.mp4`; nos cortes, monta e renderiza o corte |
+| `fontes-cortes` | Fernanda | cadastra podcast novo e as regras de cortes dele → `cortes/fontes.md` (só quando entra fonte nova) |
+| `trechos-cortes` | Tiago | todos os trechos bons de um episódio, com gancho → `cortes/episodios/<pasta>/trechos.json` (as sobras viram os próximos turnos) |
+| `gerente` | Gerson | a sessão principal rodando `/turno-crescimento` ou `/turno-cortes`: chama a equipe, para nas aprovações e anota o retorno |
 
-No escritório visual, o Gerson tem a **sala do gerente**, a equipe fica na **sala de crescimento** e o Edu fica no **estúdio**. Gerson e Edu atendem também a futura **sala de produtos** (ver `DECISOES.md`, seção 8).
+No escritório visual, o Gerson tem a **sala do gerente**, a equipe fica na **sala de crescimento** o Edu fica no **estúdio** e Fernanda e Tiago ficam na **sala de cortes**. Samanta e Renata também atendem os cortes. Gerson e Edu atendem também a futura **sala de produtos** (ver `DECISOES.md`, seção 8).
 
 Ordem: Carla → **dono escolhe 3** → Roberto → Samanta → Renata → **dono aprova** → Edu → dono posta.
+
+Cortes: **dono escolhe o episódio** → script prepara → Tiago → **dono escolhe 3** → Edu → Samanta → Renata → **dono aprova** → dono posta.
 
 ## Regras de ouro
 
@@ -44,13 +50,14 @@ Ordem: Carla → **dono escolhe 3** → Roberto → Samanta → Renata → **don
 |---|---|
 | `.claude/agents/` | os funcionários ativos (um arquivo por agente) |
 | `.claude/skills/turno-crescimento/` | o turno do gerente |
-| `conhecimento/` | `crescimento.md` (regras dos virais), `preferencias-do-dono.md`, `formatos-virais.md`, `aprendizados.md`, `referencias-videos.md` (vídeos de IA que o dono mandou para estudo) |
+| `conhecimento/` | `crescimento.md` (regras dos virais), `cortes.md` (regras dos cortes), `preferencias-do-dono.md`, `formatos-virais.md`, `aprendizados.md`, `referencias-videos.md` (vídeos de IA que o dono mandou para estudo) |
 | `crescimento/pautas/` | pautas do dia (Carla) |
-| `crescimento/videos/<data>-<slug>/` | um vídeo por pasta: `roteiro.md`, `post.md`, `revisao.md`, `video.mp4` |
+| `crescimento/videos/<data>-<slug>/` | um vídeo por pasta: `roteiro.md`, `post.md`, `revisao.md`, `video.mp4` (os cortes também, com `-corte-` no nome) |
+| `cortes/` | fontes autorizadas, prints de autorização e o material de cada episódio (fora do Git) |
 | `estado/` | o que cada agente está fazendo agora (lido pelo escritório visual) |
 | `escritorio/` | o escritório visual (outra sessão) e a lista da equipe ativa (`equipe.json`) |
 | `estudio/` | o estúdio de vídeo (outra sessão) |
-| `ferramentas/` | scripts usados pelos agentes |
+| `ferramentas/` | scripts usados pelos agentes (`cortes/cortes.py`: o cortador) |
 | `rascunhos/produto/` | agentes e manual da fase de produtos, guardados para depois |
 
 O `status:` de cada vídeo fica no `roteiro.md`: `rascunho → revisado/ajustar → aprovado → pronto → postado`.
@@ -68,9 +75,9 @@ node ferramentas/escritorio.mjs status <id> livre
 - Mande `status ... trabalhando` ao começar e a cada mudança de tarefa, e `status ... livre` ao terminar.
 - Esperando alguém (o dono, o estúdio): `status <id> esperando "o quê"`. Travou: `status <id> erro "motivo"`.
 - Estados: `livre`, `trabalhando`, `esperando`, `erro`.
-- Ids: `gerente`, `cacadora-virais`, `roteirista-virais`, `social-virais`, `revisora-virais`, `editor-virais`.
+- Ids: `gerente`, `cacadora-virais`, `roteirista-virais`, `social-virais`, `revisora-virais`, `editor-virais`, `fontes-cortes`, `trechos-cortes`.
 - Funcionário novo entra em `escritorio/equipe.json` (`id`, `nome`, `cargo`, `cor`, `sala`); quem sai da equipe ativa sai de lá. As salas ficam em `escritorio/salas.json`.
 
 ## Privacidade
 
-O repositório vai ser público. Ficam **fora do Git** (ver `.gitignore`): conteúdo produzido (`crescimento/`), estado ao vivo, métricas, relatórios, aprendizados e preferências do dono, chaves, senhas, @ e nomes das contas. Nenhum arquivo versionado cita o nome do dono nem os @ das contas.
+O repositório vai ser público. Ficam **fora do Git** (ver `.gitignore`): conteúdo produzido (`crescimento/`, `cortes/`), estado ao vivo, métricas, relatórios, aprendizados e preferências do dono, chaves, senhas, @ e nomes das contas. Nenhum arquivo versionado cita o nome do dono nem os @ das contas.

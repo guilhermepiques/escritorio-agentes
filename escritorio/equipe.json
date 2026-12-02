@@ -4,5 +4,7 @@
   { "id": "roteirista-virais", "nome": "Roberto", "cargo": "Roteirista", "cor": "#4263EB", "sala": "crescimento" },
   { "id": "social-virais", "nome": "Samanta", "cargo": "Social media", "cor": "#D6336C", "sala": "crescimento" },
   { "id": "revisora-virais", "nome": "Renata", "cargo": "Revisora", "cor": "#2F9E44", "sala": "crescimento" },
-  { "id": "editor-virais", "nome": "Edu", "cargo": "Editor de vídeo", "cor": "#F59F00", "sala": "estudio" }
+  { "id": "editor-virais", "nome": "Edu", "cargo": "Editor de vídeo", "cor": "#F59F00", "sala": "estudio" },
+  { "id": "fontes-cortes", "nome": "Fernanda", "cargo": "Fontes de cortes", "cor": "#7048E8", "sala": "cortes" },
+  { "id": "trechos-cortes", "nome": "Tiago", "cargo": "Garimpeiro de trechos", "cor": "#1098AD", "sala": "cortes" }
 ]
