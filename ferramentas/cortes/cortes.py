@@ -4,6 +4,7 @@
   python ferramentas/cortes/cortes.py preparar <url-do-episodio> [--modelo large-v3-turbo] [--tudo] [--refazer]
   python ferramentas/cortes/cortes.py escolher <pasta-do-episodio> 1,3,5 [--data AAAA-MM-DD]
   python ferramentas/cortes/cortes.py montar   <pasta-do-video> [--rebaixar] [--sem-ritmo]
+  python ferramentas/cortes/cortes.py aplicar  <pasta-do-video> [<pasta> ...]
   python ferramentas/cortes/cortes.py checar   <pasta-do-video> [<pasta> ...]
   python ferramentas/cortes/cortes.py sobras
 
@@ -18,6 +19,9 @@ montar   baixa SÓ O TRECHO em vídeo (até 1440p), corta as pausas longas e os 
          mantém som sem fala (motor, risada), encurtado só se o roteiro pedir (sem_fala_max), acha rostos, trocas de câmera e quem
          está falando, marca o zoom dinâmico e o momento da capa e grava corte.json, que o estúdio
          renderiza: node estudio/scripts/render-corte.mjs <pasta-do-video> (vídeo + capa.jpg)
+aplicar  depois de o Edu escrever correções em "ajustes" no corte.json (enquadramento, palavras, capa,
+         sem_zoom): refaz o resultado na hora, sem detectar de novo. Os ajustes sobrevivem a um novo
+         montar, mesmo com --rebaixar e trecho mudado (vão pelo tempo do episódio).
 sobras   trechos que o Tiago já achou e ainda não viraram corte, de todos os episódios (o turno começa por eles).
 checar   confere sem gastar token: palavras duvidosas da transcrição, trechos sem legenda,
          vídeo (1080x1920, áudio, duração), capa e post (link, crédito, hashtags) → checagem.md
@@ -501,6 +505,124 @@ def remapear(t, blocos):
     return None
 
 
+def para_o_trecho(t, blocos):
+    """Tempo no vídeo editado → tempo no trecho original (o contrário de remapear)."""
+    base = 0.0
+    for a, b in blocos:
+        if t <= base + (b - a) + 0.001:
+            return a + max(0.0, t - base)
+        base += b - a
+    return blocos[-1][1] if blocos else t
+
+
+def remapear_perto(t, blocos):
+    """Como remapear, mas um tempo que caiu numa pausa cortada vai para o começo do bloco seguinte."""
+    r = remapear(t, blocos)
+    if r is not None:
+        return r
+    base = 0.0
+    for a, b in blocos:
+        if t < a:
+            return base
+        base += b - a
+    return base
+
+
+# ---------- ajustes à mão do Edu (sobrevivem a um novo "montar") ----------
+# corte.json → "ajustes": {
+#   "enquadramento": [{"de": 0, "ate": 4, "x": 0.5, "y": 0.34, "zoom": 1.0}],   # tempos do vídeo editado
+#   "palavras": {"Rakuta": "Rockstar", "Moura": ""},                         # "" tira a palavra
+#   "capa": 22.5,                                                            # momento da capa (s)
+#   "sem_zoom": [12.3]                                                       # tira pulo/ênfase perto desse tempo
+# }
+# "auto" guarda o que o detector achou; "segmentos", "palavras", "capa" e "zooms" são o resultado final.
+
+def aplicar_ajustes(corte):
+    auto, aj = corte["auto"], corte.get("ajustes") or {}
+    dur = corte["duracao"]
+    # enquadramento: o ajuste vale no intervalo dele, o automático no resto
+    segs = []
+    for s in auto["segmentos"]:
+        pedacos = [(s["de"], s["ate"])]
+        for m in aj.get("enquadramento", []):
+            novos = []
+            for a, b in pedacos:
+                if m["ate"] <= a or m["de"] >= b:
+                    novos.append((a, b))
+                    continue
+                if a < m["de"]:
+                    novos.append((a, m["de"]))
+                if m["ate"] < b:
+                    novos.append((m["ate"], b))
+            pedacos = novos
+        segs += [{**s, "de": round(a, 2), "ate": round(b, 2)} for a, b in pedacos if b - a > 0.01]
+    for m in aj.get("enquadramento", []):
+        de, ate = max(0.0, m["de"]), min(dur, m["ate"])
+        if ate - de > 0.01:
+            segs.append({"de": round(de, 2), "ate": round(ate, 2), "modo": m.get("modo", "cheio"),
+                         "x": m["x"], "y": m["y"], "zoom": m.get("zoom", 1.0)})
+    corte["segmentos"] = sorted(segs, key=lambda s: s["de"])
+    # palavras trocadas (ou tiradas) na legenda inteira
+    trocas = {k.lower(): v for k, v in aj.get("palavras", {}).items()}
+    pal = []
+    for w in auto["palavras"]:
+        novo = trocas.get(w["texto"].lower(), w["texto"])
+        if novo:
+            pal.append({**w, "texto": novo, **({"p": 1.0} if novo != w["texto"] else {})})
+    corte["palavras"] = pal
+    corte["capa"] = {"em": aj.get("capa", auto["capa"])}
+    fora = aj.get("sem_zoom", [])
+    corte["zooms"] = {k: [t for t in v if all(abs(t - f) > 0.5 for f in fora)] for k, v in auto["zooms"].items()}
+    return corte
+
+
+def levar_ajustes(antigo, ini_novo, blocos_novos, dur_nova):
+    """Leva os ajustes do corte.json antigo para o vídeo novo (trecho ou pausas mudaram):
+    vídeo antigo → tempo do episódio → vídeo novo. O que ficou fora do trecho novo some."""
+    aj = antigo.get("ajustes")
+    if not aj:
+        return {}
+    mapa = antigo.get("mapa")
+    if not mapa:  # corte.json de antes dos ajustes: só dá para levar o que não depende de tempo
+        return {k: v for k, v in aj.items() if k == "palavras"}
+
+    def leva(t):
+        ep = mapa["ini"] + para_o_trecho(t, mapa["blocos"])
+        return remapear_perto(ep - ini_novo, blocos_novos)
+
+    novo = {k: v for k, v in aj.items() if k == "palavras"}
+    enq = []
+    for m in aj.get("enquadramento", []):
+        de, ate = leva(m["de"]), leva(m["ate"])
+        if ate - de > 0.2:
+            enq.append({**m, "de": round(de, 2), "ate": round(min(ate, dur_nova), 2)})
+    if enq:
+        novo["enquadramento"] = enq
+    if "capa" in aj:
+        c = leva(aj["capa"])
+        if 0.3 < c < dur_nova - 0.3:
+            novo["capa"] = round(c, 2)
+    sz = [round(leva(t), 2) for t in aj.get("sem_zoom", [])]
+    if sz:
+        novo["sem_zoom"] = sz
+    return novo
+
+
+def aplicar(a):
+    """Depois de mexer nos "ajustes" do corte.json: refaz o resultado final sem detectar nada de novo."""
+    for p in a.pastas:
+        pasta = Path(p).resolve()
+        arq = pasta / "corte.json"
+        corte = json.loads(arq.read_text(encoding="utf-8"))
+        if "auto" not in corte:
+            falhar(f"{rel(arq)} é de antes dos ajustes: rode o montar de novo")
+        aplicar_ajustes(corte)
+        arq.write_text(json.dumps(corte, ensure_ascii=False, indent=1), encoding="utf-8")
+        aj = corte.get("ajustes", {})
+        print(f"{pasta.name}: {len(aj.get('enquadramento', []))} enquadramento(s) à mão, "
+              f"{len(aj.get('palavras', {}))} palavra(s) trocada(s), capa em {corte['capa']['em']} s")
+
+
 # ---------- enquadramento: zoom em quem está falando ----------
 
 YUNET = Path(__file__).resolve().parent / "modelos" / "face_detection_yunet_2023mar.onnx"
@@ -514,7 +636,10 @@ def detector_de_rostos(largura, altura):
         import urllib.request
         YUNET.parent.mkdir(parents=True, exist_ok=True)
         urllib.request.urlretrieve(YUNET_URL, YUNET)
-    return cv2.FaceDetectorYN.create(str(YUNET), "", (largura, altura), 0.6, 0.3, 50)
+    # Carrega da memória: o OpenCV não abre caminho com acento (ex.: "Escritório") no Windows.
+    import numpy as np
+    modelo = np.frombuffer(YUNET.read_bytes(), np.uint8)
+    return cv2.FaceDetectorYN.create("onnx", modelo, np.array([], np.uint8), (largura, altura), 0.6, 0.3, 50)
 
 
 def regiao(cinza, cx, cy, w, h):
@@ -532,7 +657,7 @@ def movimento(atual, anterior, r):
     return float(np.mean(cv2.absdiff(atual[y0:y1, x0:x1], anterior[y0:y1, x0:x1])))
 
 
-def enquadrar(video, fps_amostra=6):
+def detectar(video, fps_amostra=6):
     """Trocas de câmera (histograma) + rostos (YuNet) + boca mexendo junto com a voz → segmentos {de, ate, x, y, zoom}.
     Em cada tomada, a câmera vai para quem está falando: a pessoa cuja boca mais mexe enquanto há voz no áudio
     (o movimento da cabeça inteira é descontado). Se dois rostos cabem juntos no 9:16, mostra os dois."""
@@ -548,7 +673,6 @@ def enquadrar(video, fps_amostra=6):
     PH = round(H * PW / W)
     detector = detector_de_rostos(PW, PH)
     amostras, hist_ant, cinza_ant, cortes = [], None, None, [0.0]
-    capa = (1.0, -1.0)
     i = 0
     while True:
         if not cap.grab():
@@ -584,18 +708,61 @@ def enquadrar(video, fps_amostra=6):
                     # boca mexendo menos a cabeça inteira se mexendo
                     mov = max(0.0, movimento(cinza, cinza_ant, boca) - 0.8 * movimento(cinza, cinza_ant, olhos))
                 rostos.append({"x": float(x + w / 2) / PW, "y": float(y + h / 2) / PH, "h": float(h) / PH,
-                               "w": float(w) / PW, "boca": mov if voz else 0.0})
+                               "w": float(w) / PW, "boca": mov if voz else 0.0, "nota": float(f[14])})
             amostras.append((t, rostos))
-            if rostos and t > 0.5:
-                maior = max(rostos, key=lambda f: f["h"])
-                nota = maior["h"] * (1.0 - abs(maior["x"] - 0.5))  # rosto grande e perto do meio
-                if nota > capa[1]:
-                    capa = (t, nota)
             cinza_ant = cinza
         i += 1
     cap.release()
     duracao = i / fps
     cortes.append(duracao)
+    return {"W": W, "H": H, "duracao": duracao, "cortes": cortes, "amostras": amostras}
+
+
+def rostos_de_verdade(rostos):
+    """Tira o que o YuNet confunde com rosto num estúdio de podcast: bonecos e quadros no cenário,
+    estampa de camisa e fotos na parede. Rosto de verdade é dos grandes do quadro, fica acima
+    do terço de baixo e não está pendurado embaixo de outro rosto (estampa)."""
+    rostos = [f for f in rostos if f.get("nota", 1.0) >= 0.75 and f["y"] <= 0.68]
+    if not rostos:
+        return []
+    maior = max(f["h"] for f in rostos)
+    rostos = [f for f in rostos if f["h"] >= 0.6 * maior]
+    return [f for f in rostos
+            if not any(g is not f and g["h"] > f["h"] and abs(g["x"] - f["x"]) < g["w"] * 0.8
+                       and 0.6 * g["h"] < f["y"] - g["y"] < 3.5 * g["h"] for g in rostos)]
+
+
+def trocas_pelos_rostos(amostras, salto=0.07):
+    """Troca entre câmeras parecidas (mesmo cenário) passa batida no histograma: aí os rostos pulam
+    de lugar de uma amostra para a outra. É troca quando nenhum rosto ficou onde estava e a
+    posição nova se mantém na amostra seguinte."""
+    def mudou(a, b):
+        return bool(a) and bool(b) and not any(abs(f["x"] - g["x"]) < salto and abs(f["y"] - g["y"]) < salto
+                                               for f in a for g in b)
+    trocas = []
+    for k in range(1, len(amostras) - 1):
+        (_, ant), (t, agora), (_, depois) = amostras[k - 1], amostras[k], amostras[k + 1]
+        if mudou(ant, agora) and not mudou(agora, depois) and (not trocas or t - trocas[-1] >= 0.7):
+            trocas.append(t)
+    return trocas
+
+
+def enquadrar(video, fps_amostra=6):
+    """Detecta (detectar) e monta os segmentos (segmentar)."""
+    return segmentar(detectar(video, fps_amostra))
+
+
+def segmentar(det):
+    W, H, duracao = det["W"], det["H"], det["duracao"]
+    amostras = [(t, rostos_de_verdade(r)) for t, r in det["amostras"]]
+    cortes = sorted(det["cortes"] + trocas_pelos_rostos(amostras))
+    capa = (1.0, -1.0)
+    for t, rostos in amostras:
+        if rostos and 0.5 < t < duracao - 0.5:
+            maior = max(rostos, key=lambda f: f["h"])
+            nota = maior["h"] * (1.0 - abs(maior["x"] - 0.5)) * (1.0 if maior["boca"] > 0 else 0.8)  # grande, no meio, falando
+            if nota > capa[1]:
+                capa = (t, nota)
     limpos = [cortes[0]]
     for c in cortes[1:]:
         if c - limpos[-1] >= 0.7 or c == duracao:
@@ -712,18 +879,27 @@ def montar(a):
             continue
         leg.append({"texto": texto, "inicio": round(i, 2), "fim": round(max(f, i + 0.08), 2), "p": p.get("p", 1.0)})
     antigo = json.loads((pasta / "corte.json").read_text(encoding="utf-8")) if (pasta / "corte.json").exists() else {}
+    dur_final = round(min(duracao, duracao_arquivo(editado) or duracao), 2)
+    blocos_r = [[round(x, 3), round(y, 3)] for x, y in blocos]
     corte = {
-        "fonte": "editado.mp4", "largura": W, "altura": H, "duracao": round(min(duracao, duracao_arquivo(editado) or duracao), 2),
-        "segmentos": segmentos, "palavras": leg,
-        "zooms": zoom_dinamico(blocos, segmentos, niveis_de_audio(editado), duracao),
-        "capa": {"em": capa_em},
+        "fonte": "editado.mp4", "largura": W, "altura": H, "duracao": dur_final,
         "gancho": {"texto": r["gancho"], "ate": antigo.get("gancho", {}).get("ate", 3.0)},
-        # ajustes à mão do Edu (legenda) sobrevivem a um novo "montar"
+        # o que o detector achou; o resultado final sai daqui + "ajustes" (aplicar_ajustes)
+        "auto": {"segmentos": segmentos, "palavras": leg, "capa": capa_em,
+                 "zooms": zoom_dinamico(blocos, segmentos, niveis_de_audio(editado), duracao)},
+        # tempo do episódio de cada pedaço do vídeo: leva os ajustes se o trecho mudar
+        "mapa": {"ini": r["ini"], "blocos": blocos_r},
+        "ajustes": levar_ajustes(antigo, r["ini"], blocos_r, dur_final),
         **{k: v for k, v in antigo.items() if k in ("legenda",)},
     }
+    aplicar_ajustes(corte)
     (pasta / "corte.json").write_text(json.dumps(corte, ensure_ascii=False, indent=1), encoding="utf-8")
+    aj = corte["ajustes"]
     print(f"\nPRONTO: {rel(pasta / 'corte.json')}")
     print(f"  {W}x{H} · {corte['duracao']:.1f} s (era {dur_real:.1f} s) · {len(segmentos)} enquadramentos · {len(leg)} palavras")
+    if aj:
+        print(f"  ajustes à mão mantidos: {len(aj.get('enquadramento', []))} enquadramento(s), "
+              f"{len(aj.get('palavras', {}))} palavra(s), capa {'sim' if 'capa' in aj else 'não'}")
 
 
 # ---------- zoom dinâmico ----------
@@ -773,6 +949,23 @@ def checar(a):
                 if w.get("p", 1.0) < 0.45 and len(w["texto"]) > 2:
                     ctx = " ".join(x["texto"] for x in pal[max(0, k - 3): k + 4])
                     avisos.append(f'palavra duvidosa "{w["texto"]}" em {w["inicio"]:.1f} s (certeza {w["p"]:.0%}): ...{ctx}...')
+            # nome próprio que só aparece uma vez no episódio inteiro: costuma ser palavra mal ouvida ("Moura" por "amor")
+            try:
+                ep = carregar_palavras(RAIZ / r["episodio_pasta"])
+                vezes, comeca_frase = {}, {}
+                for j, x in enumerate(ep):
+                    t = limpar(x["t"]).lower()
+                    vezes[t] = vezes.get(t, 0) + 1
+                    comeca_frase[t] = j == 0 or ep[j - 1]["t"].rstrip().endswith((".", "?", "!", "…"))
+                for k, w in enumerate(pal):
+                    tx = w["texto"]
+                    if k and tx[:1].isupper() and len(tx) > 2 and 0.45 <= w.get("p", 1.0) < 0.9 \
+                            and vezes.get(tx.lower(), 0) <= 1 and not comeca_frase.get(tx.lower(), False):
+                        ctx = " ".join(x["texto"] for x in pal[max(0, k - 3): k + 4])
+                        avisos.append(f'nome que só aparece aqui no episódio: "{tx}" em {w["inicio"]:.1f} s '
+                                      f'(certeza {w["p"]:.0%}); confira se não é outra palavra: ...{ctx}...')
+            except Exception:
+                pass
             # muito tempo sem legenda
             marcas = [0.0] + [x for w in pal for x in (w["inicio"], w["fim"])] + [corte["duracao"]]
             for k in range(0, len(marcas) - 1, 2):
@@ -841,6 +1034,7 @@ def main():
     p = sub.add_parser("montar"); p.add_argument("pasta"); p.add_argument("--rebaixar", action="store_true")
     p.add_argument("--sem-ritmo", action="store_true")
     p.set_defaults(f=montar)
+    p = sub.add_parser("aplicar"); p.add_argument("pastas", nargs="+"); p.set_defaults(f=aplicar)
     p = sub.add_parser("checar"); p.add_argument("pastas", nargs="+"); p.set_defaults(f=checar)
     p = sub.add_parser("sobras"); p.set_defaults(f=sobras)
     a = ap.parse_args()

@@ -168,7 +168,7 @@ const Editorial: React.FC<{ config: TLegenda; grupo: Grupo; t: number }> = ({ co
                 opacity: e,
                 filter: e < 1 ? `blur(${(1 - e) * 9}px)` : undefined,
                 transform: `translateY(${(1 - e) * 14}px)`,
-                textShadow: '0 1px 14px rgba(255,248,238,0.55)',
+                textShadow: '0 0 3px rgba(255,248,238,0.95), 0 0 10px rgba(255,248,238,0.85), 0 1px 22px rgba(255,248,238,0.75)',
               }}
             >
               {p.texto}

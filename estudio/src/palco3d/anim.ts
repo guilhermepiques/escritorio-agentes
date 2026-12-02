@@ -21,7 +21,7 @@ export const v3 = (v: number | V3 | undefined, padrao: V3): V3 =>
 
 /** Valor de um campo numa lista de pontos-chave { em, campo, suave }. */
 export function amostrar<T>(
-  chaves: Array<{ em: number; suave?: string } & Record<string, unknown>>,
+  chaves: Array<{ em: number; suave?: string; corte?: boolean } & Record<string, unknown>>,
   campo: string,
   t: number,
   padrao: T,
@@ -34,6 +34,8 @@ export function amostrar<T>(
     const a = com[i];
     const b = com[i + 1];
     if (t < b.em) {
+      // "corte": true no ponto-chave = corte seco (fica no ponto anterior e pula na hora)
+      if (b.corte) return a[campo] as T;
       const curva = CURVAS[b.suave ?? 'suave'] ?? CURVAS.suave;
       return misturar(a[campo] as T, b[campo] as T, curva(cl01((t - a.em) / Math.max(0.001, b.em - a.em))));
     }

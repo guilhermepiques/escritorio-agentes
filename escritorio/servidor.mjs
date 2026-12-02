@@ -12,12 +12,16 @@
 //   /              a página (escritorio/publico/)
 //   /api/estado    tudo de uma vez, em JSON
 //   /api/eventos   o mesmo, ao vivo (Server-Sent Events), a cada mudança
-//   /api/video/<id>/<arquivo>   roteiro.md, post.md, revisao.md ou video.mp4
-//                  de crescimento/videos/<id>/ (?baixar=1 baixa o vídeo)
+//   /api/video/<id>/<arquivo>   roteiro.md, post.md, revisao.md, video.mp4 ou capa.jpg
+//                  de crescimento/videos/<id>/ (?baixar=1 baixa o vídeo ou a capa)
+//   /api/video/<id>/postado     (POST {"rede":"tiktok"|"instagram","feito":true|false})
+//                  o dono marca (ou desmarca) que postou o vídeo numa rede
 //   /api/saude     usado pelo atalho para saber se já está ligado
 //   /api/desligar  (POST, só deste PC) desliga o servidor
 //
-// O servidor só LÊ: nunca grava em estado/ nem em crescimento/.
+// O servidor só LÊ, com UMA exceção: o botão "Postei" do dono. Ele grava as linhas
+// postado_tiktok:/postado_instagram: e o status: no roteiro.md de um vídeo pronto
+// e um evento em estado/eventos.jsonl. Nada mais.
 
 import fs from 'node:fs';
 import http from 'node:http';
@@ -52,7 +56,9 @@ const ARQUIVOS_VIDEO = {
   'post.md': 'text/plain; charset=utf-8',
   'revisao.md': 'text/plain; charset=utf-8',
   'video.mp4': 'video/mp4',
+  'capa.jpg': 'image/jpeg',
 };
+const REDES = { tiktok: 'TikTok', instagram: 'Instagram' };
 const dois = (n) => String(n).padStart(2, '0');
 function hojeLocal() {
   const d = new Date();
@@ -146,6 +152,8 @@ function lerVideos() {
       titulo: achar(/^#\s+(.+)$/m) || id,
       status: achar(/^status:\s*([\p{L}-]+)/mu).toLowerCase() || (tem.roteiro ? 'rascunho' : 'sem-roteiro'),
       formato: achar(/^formato:\s*(.+)$/m),
+      // quando o dono marcou que postou em cada rede ('' = ainda não)
+      postado: Object.fromEntries(Object.keys(REDES).map((r) => [r, achar(new RegExp(`^postado_${r}:\\s*(.+)$`, 'm'))])),
       arquivos: tem,
     };
   });
@@ -263,6 +271,7 @@ function servirDoVideo(req, res, idBruto, nome, baixar) {
   if (!st || !st.isFile()) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Ainda não existe.'); return; }
 
   const base = { 'Content-Type': tipo, 'Cache-Control': 'no-cache' };
+  if (baixar && nome === 'capa.jpg') base['Content-Disposition'] = `attachment; filename="${id}-capa.jpg"`;
   if (nome !== 'video.mp4') {
     fs.readFile(arquivo, (erro, dados) => {
       if (erro) { res.writeHead(500).end(); return; }
@@ -289,6 +298,68 @@ function servirDoVideo(req, res, idBruto, nome, baixar) {
   fs.createReadStream(arquivo, { start: ini, end: fim }).on('error', () => res.destroy()).pipe(res);
 }
 
+// ---------- o dono marca que postou ----------
+function agoraLocal() {
+  const d = new Date();
+  return `${hojeLocal()} ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+}
+
+function registrarEvento(texto, ref) {
+  const linha = JSON.stringify({ ts: new Date().toISOString(), agente: 'gerente', texto, ref }) + '\n';
+  fs.mkdirSync(path.dirname(ARQ.eventos), { recursive: true });
+  fs.appendFileSync(ARQ.eventos, linha, 'utf8');
+}
+
+// Só mexe em vídeo pronto (ou já postado) e só nas linhas status:/postado_<rede>: do roteiro.md.
+function marcarPostado(id, rede, feito) {
+  if (!ID_VIDEO.test(id) || !REDES[rede]) return { erro: 400, msg: 'pedido inválido' };
+  const arq = path.join(ARQ.videos, id, 'roteiro.md');
+  if (!arq.startsWith(ARQ.videos + path.sep)) return { erro: 403, msg: 'fora da pasta' };
+  let texto;
+  try { texto = fs.readFileSync(arq, 'utf8'); } catch { return { erro: 404, msg: 'roteiro.md não existe' }; }
+  const fim = texto.includes('\r\n') ? '\r\n' : '\n';
+  const linhas = texto.split(/\r?\n/);
+  const iStatus = linhas.findIndex((l) => /^status:\s*/.test(l));
+  if (iStatus < 0) return { erro: 409, msg: 'roteiro.md sem status:' };
+  const status = linhas[iStatus].replace(/^status:\s*/, '').trim().toLowerCase();
+  if (status !== 'pronto' && status !== 'postado') return { erro: 409, msg: `o vídeo está "${status}", não pronto` };
+  const chave = (r) => new RegExp(`^postado_${r}:`);
+  const marcados = {};
+  for (const r of Object.keys(REDES)) marcados[r] = linhas.find((l) => chave(r).test(l)) || '';
+  const sem = linhas.filter((l) => !Object.keys(REDES).some((r) => chave(r).test(l)));
+  if (feito) marcados[rede] = marcados[rede] || `postado_${rede}: ${agoraLocal()}`; else marcados[rede] = '';
+  const todas = Object.values(marcados).every(Boolean);
+  const iS = sem.findIndex((l) => /^status:\s*/.test(l));
+  sem[iS] = `status: ${todas ? 'postado' : 'pronto'}`;
+  sem.splice(iS + 1, 0, ...Object.keys(REDES).map((r) => marcados[r]).filter(Boolean));
+  const novo = sem.join(fim);
+  if (novo !== texto) {
+    const tmp = `${arq}.tmp`;
+    fs.writeFileSync(tmp, novo, 'utf8');
+    fs.renameSync(tmp, arq);
+    const titulo = ((texto.match(/^#\s+(.+)$/m) || [])[1] || id).trim();
+    registrarEvento(feito ? `Dono postou no ${REDES[rede]}: ${titulo}` : `Dono desmarcou o ${REDES[rede]}: ${titulo}`, id);
+  }
+  verificarLogo();
+  return { ok: true, status: todas ? 'postado' : 'pronto' };
+}
+
+function postado(req, res, idBruto) {
+  let id;
+  try { id = decodeURIComponent(idBruto); } catch { id = ''; }
+  // só JSON: um formulário de outro site não consegue mandar este pedido
+  if (!/^application\/json\b/.test(req.headers['content-type'] || '')) { res.writeHead(415).end(); return; }
+  let corpo = '';
+  req.on('data', (c) => { corpo += c; if (corpo.length > 1000) req.destroy(); });
+  req.on('end', () => {
+    let pedido;
+    try { pedido = JSON.parse(corpo); } catch { pedido = {}; }
+    let r;
+    try { r = marcarPostado(id, pedido.rede, pedido.feito !== false); } catch (e) { r = { erro: 500, msg: e.message }; }
+    res.writeHead(r.erro || 200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify(r));
+  });
+}
+
 const DESTE_PC = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
 
 const servidor = http.createServer((req, res) => {
@@ -301,6 +372,8 @@ const servidor = http.createServer((req, res) => {
     setTimeout(() => process.exit(0), 100);
     return;
   }
+  const marcar = req.method === 'POST' && pathname.match(/^\/api\/video\/([^/]+)\/postado$/);
+  if (marcar) { postado(req, res, marcar[1]); return; }
   if (req.method !== 'GET' && req.method !== 'HEAD') { res.writeHead(405).end(); return; }
 
   if (pathname === '/api/saude') {

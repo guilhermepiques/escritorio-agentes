@@ -71,4 +71,4 @@ Se algo travar (agente com erro, internet fora): `status gerente erro "motivo"`,
 
 ## Depois que o dono postar
 
-Quando o dono disser que postou um vídeo, troque o `status:` do `roteiro.md` para `postado` e registre `evento gerente "Postado: <título>" <id>`.
+O dono marca no escritório (painel do vídeo, **Postei no TikTok / no Instagram**): o servidor grava `postado_tiktok:`/`postado_instagram:` e, com as duas, `status: postado`. Se ele disser no chat que postou, faça o mesmo à mão: Quando o dono disser que postou um vídeo, troque o `status:` do `roteiro.md` para `postado` e registre `evento gerente "Postado: <título>" <id>`.

@@ -8,6 +8,7 @@ import type { PropsPeca } from '../tipos';
 import { Alvo } from './alvo';
 import { Anotacao } from './anotacao';
 import { Asa } from './asa';
+import { BarraTempo } from './barra-tempo';
 import { Calendario } from './calendario';
 import { Carimbo } from './carimbo';
 import { Chamada } from './chamada';
@@ -60,4 +61,5 @@ export const REGISTRO: Record<string, React.FC<PropsPeca<any>>> = {
   'calendario': Calendario,
   'carimbo': Carimbo,
   'placar': Placar,
+  'barra-tempo': BarraTempo,
 };

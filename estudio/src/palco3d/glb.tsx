@@ -31,6 +31,8 @@ type Props = {
   acaoEm?: number;
   /** false = a animação roda uma vez e para na última pose (abrir, cair, pular) */
   repetir?: boolean;
+  /** troca a cor das partes verdes (folhas) por esta, sem mexer no tronco */
+  folhagem?: string;
 };
 
 /** Com "variacao": carrega a outra paleta e troca a textura de cores do modelo. */
@@ -41,7 +43,7 @@ const ComPaleta: React.FC<Props & { url: string }> = ({ url, ...props }) => {
   return <Modelo {...props} paleta={paleta} />;
 };
 
-const Modelo: React.FC<Props & { paleta?: THREE.Texture }> = ({ glb, t, tinta, acao, defasagem = 0, acaoEm = 0, repetir = true, paleta }) => {
+const Modelo: React.FC<Props & { paleta?: THREE.Texture }> = ({ glb, t, tinta, acao, defasagem = 0, acaoEm = 0, repetir = true, paleta, folhagem }) => {
   const gltf = useLoader(GLTFLoader, staticFile(glb.url));
   const a = useContext(ContextoAcabamento);
 
@@ -111,7 +113,16 @@ const Modelo: React.FC<Props & { paleta?: THREE.Texture }> = ({ glb, t, tinta, a
     m.depthWrite = a.opacidade >= 0.99;
     if (m.color && m.userData.corOriginal) {
       m.color.copy(m.userData.corOriginal);
-      if (tinta) m.color.multiply(new THREE.Color(tinta));
+      const o = m.userData.corOriginal as THREE.Color;
+      if (folhagem && o.g > o.r * 1.15 && o.g > o.b * 1.1) {
+        // folha: cor nova com o mesmo claro/escuro da original
+        const hsl = { h: 0, s: 0, l: 0 };
+        o.getHSL(hsl);
+        const nova = new THREE.Color(folhagem);
+        const n = { h: 0, s: 0, l: 0 };
+        nova.getHSL(n);
+        m.color.setHSL(n.h, n.s, Math.min(0.8, n.l * (0.75 + hsl.l)));
+      } else if (tinta) m.color.multiply(new THREE.Color(tinta));
     }
     if (a.brilho > 0) {
       m.metalness = a.brilho * 0.5;

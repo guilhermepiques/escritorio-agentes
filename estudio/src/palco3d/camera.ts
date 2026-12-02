@@ -14,10 +14,13 @@ export function poseCamera(palco: Palco3D, t: number): PoseCamera {
   const fov = amostrar<number>(chaves, 'fov', t, 50, lerp);
   const d = palco.deriva ?? 0.15;
   if (d) pos = [pos[0] + Math.sin(t * 0.7) * d, pos[1] + Math.sin(t * 0.9 + 1) * d * 0.5, pos[2] + Math.cos(t * 0.6) * d];
-  const tr = palco.tremor;
-  if (tr && t >= tr.de && t <= tr.ate) {
-    const f = tr.forca ?? 0.15;
-    pos = [pos[0] + Math.sin(t * 61) * f, pos[1] + Math.sin(t * 47 + 2) * f, pos[2]];
+  // um tremor ou uma lista deles; a força some aos poucos (nada de parar seco)
+  const tremores = Array.isArray(palco.tremor) ? palco.tremor : palco.tremor ? [palco.tremor] : [];
+  for (const tr of tremores) {
+    if (t >= tr.de && t <= tr.ate) {
+      const f = (tr.forca ?? 0.15) * (1 - (t - tr.de) / Math.max(0.01, tr.ate - tr.de));
+      pos = [pos[0] + Math.sin(t * 61) * f, pos[1] + Math.sin(t * 47 + 2) * f, pos[2]];
+    }
   }
   return { pos, alvo, fov };
 }

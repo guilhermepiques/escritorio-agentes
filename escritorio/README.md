@@ -37,7 +37,7 @@ O dia e a noite seguem o relógio do PC: janelas, céu da cidade e luzes acesas 
 | Botão | O que mostra |
 |---|---|
 | **Falta você** | o que está esperando você: quem travou, quem espera sua resposta, pautas do dia para escolher, roteiros para aprovar e vídeos para postar. O número aparece no botão e no título da aba |
-| **Vídeos** | os vídeos por dia, com a etapa de cada um (`rascunho → revisado/ajustar → aprovado → pronto → postado`). Abrir um vídeo mostra o `video.mp4` para assistir ou baixar, a legenda e as hashtags com botão **copiar**, o checklist, o roteiro e a revisão |
+| **Vídeos** | os vídeos por dia, com a etapa de cada um (`rascunho → revisado/ajustar → aprovado → pronto → postado`). Abrir um vídeo mostra o `video.mp4` para assistir ou baixar, a capa (`capa.jpg`, nos cortes) para baixar, a legenda e as hashtags com botão **copiar**, o checklist, os botões **Postei no TikTok** e **Postei no Instagram** (com desfazer), o roteiro e a revisão. Com as duas redes marcadas, o vídeo vira `postado` e sai de "Falta você"; com uma só, aparece "Falta postar no …" |
 | **Mural** | os últimos eventos dos agentes. O número azul indica quantos são novos |
 | **Sino** | liga ou desliga o som do aviso. Começa desligado, porque o navegador só toca som depois de um clique |
 
@@ -55,7 +55,7 @@ O dia e a noite seguem o relógio do PC: janelas, céu da cidade e luzes acesas 
 | `../estado/eventos.jsonl` | um evento por linha: `{ "ts", "agente", "texto", "ref"? }` (vai para o mural; `ref` é o id do vídeo) |
 | `../crescimento/videos/<id>/` | só lidos: título e `status:` do `roteiro.md`, `post.md`, `revisao.md` e `video.mp4` |
 | `../crescimento/pautas/AAAA-MM-DD.md` | só lido: diz se as pautas do dia já existem |
-| `servidor.mjs` | o servidor local (só lê, nunca grava em `estado/` nem em `crescimento/`) |
+| `servidor.mjs` | o servidor local (só lê; a única escrita é o botão "Postei", que grava `postado_<rede>:` e o `status:` no `roteiro.md` de um vídeo pronto e um evento no mural) |
 | `publico/js/dados.js` | de onde vêm os dados (trocar este arquivo basta para ler de outro lugar, como um banco na internet) |
 | `publico/js/paineis.js` | os painéis: Falta você, Vídeos (com o pacote para postar), Mural e a ficha |
 | `publico/js/aviso.js` | o som, a aba piscando e o ponto vermelho no ícone da aba |

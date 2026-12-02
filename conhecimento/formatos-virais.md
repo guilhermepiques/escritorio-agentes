@@ -38,3 +38,9 @@ Formato de cada item:
 - Por que prende: a surpresa cresce a cada recuo e o número final é impactante.
 - Visto em: 2026-11-26 — sinal fraco (formato recorrente)
 - Nossos vídeos: ainda nenhum
+
+### Explicador de notícia
+- Estrutura: em 5 partes: o que aconteceu (prova: manchete/data) → como funciona (maquete com anotações presas nos objetos) → quem é afetado → por quê → "e você?" (virada pessoal, ressalva honesta) e fim com pergunta de opinião.
+- Por que prende: toca no bolso ou no "meu" logo no gancho, a maquete deixa um tema técnico fácil e o "por enquanto não é com você... mas" segura até o fim.
+- Visto em: 2026-11-30 — referência ref4 enviada pelo dono (Reels de maquete 3D sobre energia solar); ver `referencias-videos.md`. Copiar o formato, nunca o vídeo.
+- Nossos vídeos: ainda nenhum

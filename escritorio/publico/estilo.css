@@ -165,3 +165,10 @@ pre.texto { margin: 0; padding: 0 12px 12px; white-space: pre-wrap; word-break: 
 @media (prefers-reduced-motion: reduce) {
   #bt-falta.tem:not([aria-expanded="true"]) { animation: none; box-shadow: 0 0 0 2px rgba(245, 159, 0, .5); }
 }
+
+/* capa do corte e "Já postou?" (painel do vídeo) */
+.capa { display: block; width: auto; max-width: 60%; max-height: 40vh; margin: 0 auto; border-radius: 8px; background: #000; }
+.postei { display: grid; gap: 8px; }
+.postei .acao.larga { margin-top: 0; }
+.postei .feito { padding: 8px 10px; border: 1px solid var(--linha); border-radius: 8px; background: var(--cartao); }
+.postei .feito .link { margin-left: auto; }

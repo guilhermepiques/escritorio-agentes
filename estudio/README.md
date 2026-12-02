@@ -161,7 +161,10 @@ Uma cena com `palco3d` desenha um mundo 3D low-poly no lugar do fundo. As peças
   - `opacidade`, `brilho` (0–1, metálico), `brilhoProprio` (cor que acende) + `forcaBrilho`, `sombra: false`.
 - **Tempos:** `em`, `de`, `ate`, `entraEm`, `saiEm` e os do `tremor` aceitam tudo da seção "Tempos" (`"palavra:X"`...). A cena dura pelo menos até o último deles.
 - **Vários ângulos:** cada corte de câmera é uma cena nova com o mesmo cenário. Copie os `objetos` e mude a `camera`. Com `entrada: "corte"` a troca é seca, como na referência.
-- **Desempenho:** 9 s de 3D renderizam em cerca de 15 s no PC do dono.
+- **Chão com textura:** sai sempre com textura (grama por padrão). Campos `chaoTextura`, `chaoEscala`, `chaoAltura` e o modelo `piso` estão no CATALOGO ("Chão com textura").
+- **Corte seco, arco, sol e tremores:** ver "Mais controle do palco" no CATALOGO.
+- **Vídeo grande em 3D:** escreva um gerador (um `.mjs` que monta o `video.json`), como em `crescimento/videos/<id>/gerador/`. Ele repete o cenário em todas as cenas, guarda o estado (moedas, números) de uma cena para a outra e calcula a câmera por alvo, distância e ângulos.
+- **Desempenho:** 9 s de 3D renderizam em cerca de 15 s no PC do dono; um vídeo de 60 s com cenário cheio, em cerca de 2 a 3 min.
 
 ## Voz do Gemini (mais natural)
 

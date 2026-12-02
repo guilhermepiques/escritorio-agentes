@@ -11,6 +11,7 @@ type Dados = {
   tamanho?: number; // px da letra (padrão 58)
   lado?: 'direita' | 'esquerda' | 'cima' | 'baixo'; // onde o texto fica em relação ao ponto (padrão direita)
   distancia?: number; // px entre o ponto e o texto (padrão 190)
+  riscarEm?: number; // um traço risca o texto nesse tempo ("como quem corrige")
   _px?: Px[];
 };
 
@@ -80,6 +81,16 @@ export const Anotacao: React.FC<PropsPeca<Dados>> = ({ dados }) => {
         <path
           d={`M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`}
           fill="none"
+          stroke="rgba(251,244,234,0.85)"
+          strokeWidth={12}
+          strokeLinecap="round"
+          pathLength={1}
+          strokeDasharray={1}
+          strokeDashoffset={1 - traco}
+        />
+        <path
+          d={`M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`}
+          fill="none"
           stroke={cor}
           strokeWidth={6}
           strokeLinecap="round"
@@ -107,11 +118,25 @@ export const Anotacao: React.FC<PropsPeca<Dados>> = ({ dados }) => {
           color: cor,
           whiteSpace: 'pre',
           transform: 'rotate(-3deg)',
-          textShadow: '0 0 10px rgba(255,255,255,0.55)',
+          // halo creme em volta da letra: a caneta vermelha lê sobre madeira, cerâmica ou papel
+          textShadow: [[-3, 0], [3, 0], [0, -3], [0, 3], [-2, -2], [2, -2], [-2, 2], [2, 2]].map(([x, y]) => `${x}px ${y}px 0 rgba(251,244,234,0.92)`).join(', ') + ', 0 0 14px rgba(251,244,234,0.7)',
           clipPath: `inset(-20% ${(1 - escrita) * 100}% -20% -5%)`,
         }}
       >
         {dados.texto}
+        {dados.riscarEm !== undefined ? (
+          <div
+            style={{
+              position: 'absolute',
+              left: '-4%',
+              top: '52%',
+              height: Math.max(5, tam * 0.09),
+              borderRadius: 4,
+              background: cor,
+              width: `${108 * interpolate(frame / fps, [dados.riscarEm, dados.riscarEm + 0.3], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) })}%`,
+            }}
+          />
+        ) : null}
       </div>
     </>
   );

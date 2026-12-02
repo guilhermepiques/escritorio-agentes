@@ -61,7 +61,7 @@ export type Peca = { tipo: string; entraEm?: number; saiEm?: number; [campo: str
 type V3 = [number, number, number];
 
 /** Um movimento de objeto 3D: de "de" até "ate" (s), indo para os valores dados. */
-export type Movimento3D = { de: number; ate: number; posicao?: V3; rotacao?: V3; escala?: number | V3; opacidade?: number; suave?: string };
+export type Movimento3D = { de: number; ate: number; posicao?: V3; rotacao?: V3; escala?: number | V3; opacidade?: number; suave?: string; arco?: number };
 
 export type Objeto3D = {
   modelo: string;
@@ -98,8 +98,18 @@ export type Palco3D = {
   chao?: string | false;
   neblina?: boolean | number; // número = distância (m) onde a neblina começa
   deriva?: number;
-  tremor?: { de: number; ate: number; forca?: number };
-  camera?: Array<{ em: number; posicao?: V3; olhaPara?: V3; fov?: number; suave?: string }>;
+  tremor?: { de: number; ate: number; forca?: number } | Array<{ de: number; ate: number; forca?: number }>;
+  camera?: Array<{ em: number; posicao?: V3; olhaPara?: V3; fov?: number; suave?: string; corte?: boolean }>;
+  chaoTextura?: string | false; // grama (padrão), terra, asfalto, calcada, areia, madeira, taco, tijolo, agua, plantacao
+  chaoEscala?: number; // tamanho de cada repetição da textura (padrão 8)
+  chaoTamanho?: number; // lado do chão (padrão 400)
+  chaoAltura?: number; // y do chão (padrão 0)
+  chaoBrilho?: number;
+  sol?: V3; // direção de onde vem o sol
+  forcaSol?: number;
+  sombraArea?: number; // metade do lado da área com sombra (padrão 45); cenas de perto: menor = sombra mais nítida
+  perto?: number; // plano de corte da câmera (padrão 0.1)
+  longe?: number;
   objetos?: Objeto3D[];
 };
 
@@ -110,7 +120,7 @@ export type Cena = {
   entrada: string; // ver TRANSICOES em Video.tsx e ENTRADAS em render.mjs
   estilo: Estilo;
   pecas: Peca[];
-  narracao?: { arquivo: string; em: number; duracao: number; palavras: Palavra[] };
+  narracao?: { arquivo: string; em: number; duracao: number; palavras: Palavra[]; corte?: number };
   efeitos: { som: string; em: number; volume?: number }[];
 };
 

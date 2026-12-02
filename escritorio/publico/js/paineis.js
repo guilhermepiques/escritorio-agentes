@@ -1,7 +1,8 @@
 // Painéis da v2, por cima da planta: "Falta você", quadro dos vídeos (com o pacote
 // para postar), mural de eventos e ficha de cada agente.
-// Tudo é lido dos dados que o servidor manda; nada aqui grava em lugar nenhum
-// (só a preferência "até onde já li o mural", no próprio navegador).
+// Tudo é lido dos dados que o servidor manda. A única coisa que grava é o botão
+// "Postei no TikTok / no Instagram" (POST api/video/<id>/postado); fora isso, só a
+// preferência "até onde já li o mural", no próprio navegador.
 
 import { minutosDesde, textoTempo } from './agentes.js';
 
@@ -16,6 +17,7 @@ const STATUS = {
   pronto: { rotulo: 'Pronto', cor: '#69db7c', etapa: 3, proximo: 'Você posta', voce: true },
   postado: { rotulo: 'Postado', cor: '#748ffc', etapa: 4, proximo: '' },
 };
+const REDES = { tiktok: 'TikTok', instagram: 'Instagram' };
 const ESTADOS = {
   livre: { rotulo: 'Livre', cor: '#8ce99a', texto: 'Sem tarefa. Fica na copa.' },
   trabalhando: { rotulo: 'Trabalhando', cor: '#74c0fc', texto: '' },
@@ -60,7 +62,11 @@ export function pendencias(d) {
     if (v.status === 'revisado') lista.push({ chave: `aprovar:${v.id}`, tipo: 'aprovar', titulo: 'Aprovar roteiro', detalhe: v.titulo, video: v.id });
   }
   for (const v of videos) {
-    if (v.status === 'pronto') lista.push({ chave: `postar:${v.id}`, tipo: 'postar', titulo: 'Postar vídeo', detalhe: v.titulo, video: v.id });
+    if (v.status === 'pronto') {
+      const falta = Object.keys(REDES).filter((r) => !(v.postado && v.postado[r])).map((r) => REDES[r]);
+      const parcial = falta.length < Object.keys(REDES).length;
+      lista.push({ chave: `postar:${v.id}`, tipo: 'postar', titulo: parcial ? `Falta postar no ${falta.join(' e no ')}` : 'Postar vídeo', detalhe: v.titulo, video: v.id });
+    }
   }
   // quem travou primeiro, depois quem espera, depois o que fazer com os vídeos
   const ordem = Object.keys(TIPOS_PENDENCIA);
@@ -267,7 +273,8 @@ export class Paineis {
       html += `<h3 class="grupo">${esc(nomeDoDia(data, d.hoje))}</h3><ul class="lista">`;
       for (const v of lista) {
         const s = STATUS[v.status] || STATUS.rascunho;
-        const extras = [v.arquivos.post ? 'legenda ✓' : '', v.arquivos.video ? 'vídeo ✓' : ''].filter(Boolean).join(' · ');
+        const redes = Object.keys(REDES).filter((r) => v.postado && v.postado[r]).map((r) => `${REDES[r]} ✓`);
+        const extras = (redes.length ? redes : [v.arquivos.post ? 'legenda ✓' : '', v.arquivos.video ? 'vídeo ✓' : '', v.arquivos.capa ? 'capa ✓' : '']).filter(Boolean).join(' · ');
         html += `<li><button class="cartao video${s.voce ? ' voce' : ''}" data-abrir="video:${esc(v.id)}" style="--cor:${s.cor}">
           <strong>${esc(v.titulo)}</strong>
           ${etapasHtml(v.status)}
@@ -282,7 +289,7 @@ export class Paineis {
 
   chaveDoVideo(id) {
     const v = ((this.dados && this.dados.videos) || []).find((x) => x.id === id);
-    return v ? `${v.status}|${v.titulo}|${JSON.stringify(v.arquivos)}` : 'sumiu';
+    return v ? `${v.status}|${v.titulo}|${JSON.stringify(v.arquivos)}|${JSON.stringify(v.postado || {})}` : 'sumiu';
   }
 
   // ---------- Um vídeo: etapa + pacote para postar ----------
@@ -302,8 +309,25 @@ export class Paineis {
         <a class="acao larga" href="${base}/video.mp4?baixar=1" download="${esc(v.id)}.mp4">Baixar vídeo</a>`;
     } else html += '<p class="vazio">O vídeo ainda não foi feito. O Edu faz depois que você aprova o roteiro.</p>';
 
+    if (v.arquivos.capa) {
+      html += `<h4>Capa</h4>
+        <img class="capa" src="${base}/capa.jpg?v=${encodeURIComponent(this.chaveDoVideo(v.id))}" alt="Capa do vídeo">
+        <a class="acao larga" href="${base}/capa.jpg?baixar=1" download="${esc(v.id)}-capa.jpg">Baixar capa</a>`;
+    }
+
     html += '<h4>Legenda e hashtags</h4>';
     html += v.arquivos.post ? '<div id="post-conteudo"><p class="vazio">Carregando…</p></div>' : '<p class="vazio">A legenda ainda não foi escrita. A Samanta escreve depois do roteiro.</p>';
+
+    if (v.status === 'pronto' || v.status === 'postado') {
+      html += '<h4>Já postou?</h4><div class="postei">';
+      for (const [r, nome] of Object.entries(REDES)) {
+        const quando = v.postado && v.postado[r];
+        html += quando
+          ? `<p class="linha feito"><span class="chip" style="--cor:#748ffc">${esc(nome)} ✓</span><small>${esc(dataPostado(quando, d.hoje))}</small><button class="link" data-postei="${r}" data-feito="0">desfazer</button></p>`
+          : `<button class="acao larga" data-postei="${r}" data-feito="1">Postei no ${esc(nome)}</button>`;
+      }
+      html += '</div>';
+    }
 
     for (const [arq, nome] of [['roteiro', 'Roteiro'], ['revisao', 'Revisão']]) {
       if (v.arquivos[arq]) html += `<details data-arquivo="${base}/${arq}.md"><summary>${nome}</summary><pre class="texto">Carregando…</pre></details>`;
@@ -388,10 +412,40 @@ export class Paineis {
       ${eventos.length ? `<ol class="mural">${eventos.map((x) => `<li><time datetime="${esc(x.ts)}">${esc(horaCurta(x.ts, d.hoje))}</time><div><span>${esc(x.texto)}</span>${x.ref && ids.has(x.ref) ? ` <button class="link" data-abrir="video:${esc(x.ref)}">ver vídeo</button>` : ''}</div></li>`).join('')}</ol>` : '<p class="vazio">Nada no mural ainda.</p>'}`;
   }
 
+  // ---------- o dono marca que postou ----------
+  async marcarPostado(botao) {
+    if (!this.vista || !this.vista.startsWith('video:') || botao.disabled) return;
+    const id = this.vista.slice(6);
+    const feito = botao.dataset.feito === '1';
+    botao.disabled = true;
+    const original = botao.textContent;
+    botao.textContent = 'Salvando…';
+    try {
+      const r = await fetch(`api/video/${encodeURIComponent(id)}/postado`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rede: botao.dataset.postei, feito }),
+      });
+      const resp = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(resp.msg || String(r.status));
+      // o servidor manda o estado novo pelo ao vivo; o painel se redesenha sozinho
+    } catch (erro) {
+      botao.disabled = false;
+      botao.textContent = original;
+      const aviso = document.createElement('p');
+      aviso.className = 'vazio';
+      aviso.textContent = `Não consegui salvar (${erro.message}). Tente de novo.`;
+      botao.after(aviso);
+      setTimeout(() => aviso.remove(), 4000);
+    }
+  }
+
   // ---------- cliques dentro do painel ----------
   async cliqueNoCorpo(e) {
     const abrir = e.target.closest('[data-abrir]');
     if (abrir) { this.abrir(abrir.dataset.abrir); return; }
+    const postei = e.target.closest('[data-postei]');
+    if (postei) { this.marcarPostado(postei); return; }
     const botao = e.target.closest('[data-copiar], [data-copiar-tudo]');
     if (!botao) return;
     const texto = botao.hasAttribute('data-copiar-tudo') ? this.textoCru : this.copias[Number(botao.dataset.copiar)];
@@ -420,6 +474,14 @@ function nomeDoDia(data, hoje) {
   const ontem = new Date(h.getTime() - 86400000);
   if (data === `${ontem.getFullYear()}-${dois(ontem.getMonth() + 1)}-${dois(ontem.getDate())}`) return 'Ontem';
   return `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+}
+
+// "2026-12-02 14:30" (gravado pelo servidor) → "hoje 14:30" / "ontem 14:30" / "02/12 14:30"
+function dataPostado(texto, hoje) {
+  const m = /^(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/.exec(texto || '');
+  if (!m) return texto || '';
+  const dia = nomeDoDia(m[1], hoje);
+  return `postado ${dia === 'Hoje' ? 'hoje' : dia === 'Ontem' ? 'ontem' : `em ${dia}`} às ${m[2]}`;
 }
 
 function horaCurta(ts, hoje) {

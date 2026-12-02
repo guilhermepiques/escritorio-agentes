@@ -232,6 +232,8 @@ function resolverTempo(valor, ctx, onde) {
 function resolverPeca(peca, ctx, onde) {
   const r = { ...peca };
   for (const campo of CAMPOS_TEMPO) if (r[campo] !== undefined) r[campo] = arred(resolverTempo(r[campo], ctx, `${onde}, campo "${campo}"`));
+  // qualquer outro campo terminado em "Em" (riscarEm, abreEm...) também aceita "palavra:X"
+  for (const [campo, v] of Object.entries(r)) if (/Em$/.test(campo) && !CAMPOS_TEMPO.includes(campo) && (typeof v === 'string' || typeof v === 'number')) r[campo] = arred(resolverTempo(v, ctx, `${onde}, campo "${campo}"`));
   if (r.lado && typeof r.lado === 'object') {
     r.lado = { ...r.lado };
     for (const campo of ['cinzaEm', 'forteEm']) if (r.lado[campo] !== undefined) r.lado[campo] = arred(resolverTempo(r.lado[campo], ctx, `${onde}, lado.${campo}`));
@@ -269,7 +271,10 @@ function resolverPalco(palco, ctx, onde) {
       if (nome) HDRI_USADAS.add(nome);
     }
   }
-  if (r.tremor) r.tremor = { ...r.tremor, de: tempo(r.tremor.de ?? 0, `${onde}, tremor.de`), ate: tempo(r.tremor.ate ?? 0, `${onde}, tremor.ate`) };
+  if (r.tremor) {
+    const um = (tr, k) => ({ ...tr, de: tempo(tr.de ?? 0, `${onde}, tremor${k}.de`), ate: tempo(tr.ate ?? 0, `${onde}, tremor${k}.ate`) });
+    r.tremor = Array.isArray(r.tremor) ? r.tremor.map((tr, k) => um(tr, `[${k}]`)) : um(r.tremor, '');
+  }
   r.camera = (r.camera ?? []).map((c, i) => {
     const o = `${onde}, camera[${i}]`;
     for (const k of ['posicao', 'olhaPara']) if (c[k] !== undefined && !ehV3(c[k])) falhar(`${o}: "${k}" precisa ser [x, y, z]`);
@@ -311,6 +316,23 @@ function resolverPalco(palco, ctx, onde) {
     if (x.saiEm !== undefined) x.saiEm = tempo(x.saiEm, `${o}, saiEm`);
     if (x.acaoEm !== undefined) x.acaoEm = tempo(x.acaoEm, `${o}, acaoEm`);
     x.movimentos = (x.movimentos ?? []).map((m, j) => ({ ...m, de: tempo(m.de ?? 0, `${o}, movimento ${j + 1}, de`), ate: tempo(m.ate ?? 0, `${o}, movimento ${j + 1}, ate`) }));
+    // campos de tempo próprios de cada modelo (ex.: "abreEm", "linhas": [{ "em": "palavra:INSS" }]):
+    // toda chave "em" ou terminada em "Em", em qualquer nível, aceita "palavra:X" e companhia
+    const proprios = (v, caminho) => {
+      if (Array.isArray(v)) return v.map((item, k) => proprios(item, `${caminho}[${k}]`));
+      if (!ehObjeto(v)) return v;
+      const novo = {};
+      for (const [k, val] of Object.entries(v)) {
+        if ((k === 'em' || /Em$/.test(k)) && (typeof val === 'string' || typeof val === 'number')) novo[k] = arred(resolverTempo(val, ctx, `${caminho}.${k}`));
+        else novo[k] = proprios(val, `${caminho}.${k}`);
+      }
+      return novo;
+    };
+    for (const [k, val] of Object.entries(x)) {
+      if (['entraEm', 'saiEm', 'acaoEm', 'movimentos', 'glb', 'posicao', 'rotacao', 'escala', 'repetir'].includes(k)) continue;
+      if ((k === 'em' || /Em$/.test(k)) && (typeof val === 'string' || typeof val === 'number')) x[k] = arred(resolverTempo(val, ctx, `${o}, ${k}`));
+      else x[k] = proprios(val, `${o}, ${k}`);
+    }
     if (x.repetir && x.entraEm !== undefined) {
       const q = x.repetir.quantidade;
       const n = typeof q === 'number' ? q : Array.isArray(q) ? q.reduce((a, b) => a * b, 1) : 1;
@@ -401,9 +423,13 @@ function montar(video, pastaPublica, pastaCache) {
         if (k < 0) falhar(`${onde}: não achei "*${seq.join(' ')}*" na fala gerada. Confira a grafia entre os asteriscos.`);
         for (let b = 0; b < seq.length; b++) palavras[k + b].destaque = true;
       }
-      narracao = { arquivo, em: arred(em), duracao: arred(gerada.duracao), palavras };
-      ctx.palavras = gerada.palavras.map((p) => ({ ...p, inicio: p.inicio + em, fim: p.fim + em }));
-      ctx.fimNarracao = em + gerada.fimFala;
+      // "cortarSilencio": tira o respiro antes da primeira palavra (a pausa entre cenas fica só a pausaDepois)
+      const lead = palavras.length ? palavras[0].inicio : 0;
+      const corte = video.cortarSilencio && lead > 0.08 ? arred(lead - 0.06) : 0;
+      if (corte) for (const w of palavras) { w.inicio = arred(w.inicio - corte); w.fim = arred(w.fim - corte); }
+      narracao = { arquivo, em: arred(em), duracao: arred(gerada.duracao - corte), palavras, corte };
+      ctx.palavras = gerada.palavras.map((p) => ({ ...p, inicio: p.inicio - corte + em, fim: p.fim - corte + em }));
+      ctx.fimNarracao = em + gerada.fimFala - corte;
       textos.push(String(c.narracao));
     } else textos.push('');
 

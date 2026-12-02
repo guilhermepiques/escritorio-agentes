@@ -4,13 +4,13 @@
 //   node estudio/scripts/render-corte.mjs <pasta-do-video>            → quadros + video.mp4
 //   node estudio/scripts/render-corte.mjs <pasta-do-video> --quadros  → só a folha de quadros (rápido)
 //
-// Saídas: <pasta>/quadros/quadros.png (6 momentos do corte), <pasta>/capa.jpg (capa com o gancho)
+// Saídas: <pasta>/quadros/quadros.png (o meio de cada tomada; tempos em quadros.txt), <pasta>/capa.jpg (capa com o gancho)
 // e <pasta>/video.mp4 (1080x1920, H.264 + AAC, -14 LUFS).
 
 import { bundle } from '@remotion/bundler';
 import { openBrowser, renderMedia, renderStill, selectComposition } from '@remotion/renderer';
 import { spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -44,8 +44,18 @@ async function principal() {
   const serveUrl = await bundle({ entryPoint: join(ESTUDIO, 'src/corte/index.ts'), publicDir: publico });
   const composition = await selectComposition({ serveUrl, id: 'Corte', inputProps: props });
 
-  // 6 quadros: o gancho (1 s) e 5 momentos espalhados, de preferência um em cada tomada diferente
-  const momentos = [1, ...[0.2, 0.4, 0.6, 0.8, 0.95].map((f) => props.duracao * f)];
+  // um quadro no meio de cada tomada (e mais um a cada 5 s nas longas), além do gancho em 1 s:
+  // 6 momentos espalhados escondiam tomada mirando boneco da estante (turno de 01/12)
+  const momentos = [1];
+  for (const s of props.segmentos) {
+    const d = s.ate - s.de;
+    const n = Math.max(1, Math.round(d / 5));
+    for (let k = 0; k < n; k++) {
+      const t = s.de + (d * (k + 0.5)) / n;
+      if (t - momentos[momentos.length - 1] >= 1) momentos.push(t);
+    }
+  }
+  momentos.splice(48);
   const pastaQuadros = join(pasta, 'quadros');
   rmSync(pastaQuadros, { recursive: true, force: true });
   mkdirSync(pastaQuadros, { recursive: true });
@@ -61,13 +71,18 @@ async function principal() {
         puppeteerInstance: navegador,
       });
     }
-    spawnSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '1', '-i', join(pastaQuadros, 'q%02d.png'), '-vf', 'scale=270:480,tile=6x1:padding=8:color=white', '-frames:v', '1', join(pastaQuadros, 'quadros.png')]);
-    console.log(`      quadros: ${join(pastaQuadros, 'quadros.png')}`);
+    const colunas = Math.min(8, momentos.length);
+    const linhas = Math.ceil(momentos.length / colunas);
+    spawnSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '1', '-i', join(pastaQuadros, 'q%02d.png'), '-vf', `scale=216:384,tile=${colunas}x${linhas}:padding=6:color=white`, '-frames:v', '1', join(pastaQuadros, 'quadros.png')]);
+    // a folha não tem texto: o tempo de cada quadro (da esquerda para a direita, linha a linha) vai aqui
+    writeFileSync(join(pastaQuadros, 'quadros.txt'), momentos.map((t, i) => `${i + 1}: ${t.toFixed(1)} s`).join('\n') + '\n');
+    console.log(`      quadros: ${join(pastaQuadros, 'quadros.png')} (${momentos.length}, tempos em quadros.txt)`);
 
     // capa: o melhor quadro (rosto grande e no meio) com o gancho fixo e sem legenda
     const emCapa = props.capa?.em ?? 1;
+    // o Remotion usa composition.props (resolvidas no selectComposition), então o modoCapa vai nelas também
     await renderStill({
-      composition,
+      composition: { ...composition, props: { ...composition.props, modoCapa: true } },
       serveUrl,
       inputProps: { ...props, modoCapa: true },
       frame: Math.min(composition.durationInFrames - 1, Math.round(emCapa * FPS)),

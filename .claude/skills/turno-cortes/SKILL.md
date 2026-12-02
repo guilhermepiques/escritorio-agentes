@@ -101,4 +101,4 @@ No fim do teste, mostre ao dono a média de cada tipo. A decisão é dele.
 
 ## Depois que o dono postar
 
-`status: postado` no `roteiro.md` e `evento gerente "Postado: <título>" <id>`.
+O dono marca no escritório (painel do vídeo, **Postei no TikTok / no Instagram**): o servidor grava `postado_tiktok:`/`postado_instagram:` e, com as duas, `status: postado`. Se ele disser no chat que postou, faça o mesmo à mão: `status: postado` no `roteiro.md` e `evento gerente "Postado: <título>" <id>`.

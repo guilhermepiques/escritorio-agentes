@@ -137,6 +137,7 @@ Os tempos podem ser segundos ou momentos da fala: `"fim-da-narracao"`, `"palavra
 | `forno` | caixa do forno de frente, com ondas batendo e pontos quentes e frios | `escala`, `ondasEm`, `quentesEm` (`destaque`), `friosEm` (`destaque2`) |
 | `ondas` | ondas que se anulam (cancelamento de ruído) | `fases`, `tempos`, `escala`. Fases: `onda`, `invertida` (aparece a espelhada), `sobe` e `desce` (marcador com seta), `soma` (se aproximam), `reta` (viram linha reta cinza e o movimento para), `dupla` (grave larga e lenta + aguda curtinha e rápida, com 🚗 e 🔔; `emojiGrave`, `emojiAgudo`), `dupla-reta` (a grave vira reta, a aguda só diminui) |
 | `espaco` | respiro entre peças | `altura` (px) |
+| `barra-tempo` | prazo numa barra com uma marca ("10 s" e "40 s"): enche até a marca na cor boa e depois corre até o fim na cor ruim | `ate` (fim, ex.: 40), `marca` (ex.: 10), `rotulo` (padrão `s`), `cheioEm`, `correEm`, `cor`, `corFim`, `largura` |
 | `manchete` | recorte de notícia em papel, torto e preso com fita, para mostrar a fonte de um fato | `titulo` (trechos entre `*asteriscos*` saem em itálico terracota), `data` (etiqueta vermelha), `fonte` (linha pequena acima), `nota` (anotação à mão embaixo), `cor`, `angulo` (padrão -2), `largura` |
 
 ### Peças soltas: presas a um ponto ou a um objeto 3D
@@ -153,6 +154,8 @@ Qualquer peça aceita `ponto` ou `ancora`; uma `etiqueta` com `ancora` vira o r�
 | `anotacao` | anotação de caneta vermelha: o texto se escreve à mão e uma seta curva aponta o ponto ("medidor", "desligados") | `texto`, `ancora` ou `ponto` (para onde a seta aponta), `lado` (onde fica o texto: `direita`, `esquerda`, `cima`, `baixo`), `distancia` (px, padrão 190), `tamanho` (padrão 58), `cor` |
 | `marca-x` | X vermelho riscado à mão, um em cada ponto, em cascata (o que foi cortado, desligado ou está errado) | `ancoras` (lista de `[x, y, z]`) ou `pontos` (lista de `[x, y]`), `atraso` (s entre um X e outro, padrão 0.12), `tamanho` (padrão 70), `espessura`, `cor` |
 | `alvo` | alvo vermelho: anéis se desenham, a mira fecha e o anel de fora gira ("é aqui", "quem perde") | `ancora` ou `ponto`, `tamanho` (padrão 220), `cor` |
+
+Extras das soltas: a `anotacao` aceita `riscarEm` (um traço risca o texto, "como quem corrige") e tem halo creme para ler sobre madeira, cerâmica ou papel; a `etiqueta` aceita `tamanho` (px) e `maiusculas: false`; o `carimbo` com `ancora` fica centrado no ponto.
 
 Dica: para achar a `ancora`, pegue a `posicao` do objeto e some a altura dele (o `LISTA.md` de cada pacote dá o tamanho). Confira no `npm run quadros`.
 
@@ -269,6 +272,51 @@ Exemplo de mergulho na palavra "telhado":
   { "em": "fim-da-narracao", "posicao": [2, 8, 5], "olhaPara": [0, 4, 0] }
 ]
 ```
+
+### Chão com textura (sempre)
+
+O chão do palco **nunca é cor lisa**: por padrão sai grama com variação de tom (manchas grandes + folhinhas), gerada no próprio código (grátis, sem download, sempre igual em todo quadro).
+
+| Campo do `palco3d` | O que faz |
+|---|---|
+| `chaoTextura` | `grama` (padrão), `terra`, `asfalto`, `calcada`, `areia`, `madeira` (tampo com veio), `taco` (assoalho), `tijolo`, `telha`, `reboco`, `agua`, `plantacao` (fileiras). `false` volta à cor lisa |
+| `chao` | o tom da textura (ex.: `#7f8a5c` para grama oliva) |
+| `chaoEscala` | tamanho de cada repetição (padrão 8; em cena de mesa em cm, use ~140) |
+| `chaoAltura`, `chaoTamanho` | altura do chão e lado do quadrado (padrão 0 e 400) |
+
+Para um pedaço de outro piso (rua de asfalto, calçada, areia, mar, plantação) use o modelo `piso`: `{ "modelo": "piso", "textura": "areia", "largura": 40, "comprimento": 12, "escalaTextura": 6 }`.
+
+### Mais controle do palco
+
+- **Corte seco dentro da cena:** um ponto de `camera` com `"corte": true` pula para a nova posição na hora (sem deslizar).
+- **Vários tremores:** `tremor` aceita uma lista. A força some aos poucos.
+- **Sol:** `"sol": [x, y, z]` diz de onde vem a luz (ex.: sol baixo entrando por uma janela) e `"forcaSol"` muda a força. `"sombraArea"` é o tamanho da área com sombra (cena de perto: menor = sombra mais nítida).
+- **Cena de perto (mesa):** dá para trabalhar em centímetros: `sombraArea` ~75, `perto` 0.02 (plano de corte da câmera) e câmera a 25–60 unidades.
+- **Objeto que salta em arco:** um `movimento` com `"arco": 4` sobe 4 unidades no meio do caminho (moeda jogada, pacote pulando).
+- **Objeto que treme:** `"tremeEm"`, `"tremeDur"`, `"tremeForca"`.
+- **Folhas oliva nos modelos baixados:** `"folhagem": "#a3a06e"` troca só a cor das folhas (árvores, arbustos, coqueiros), sem mexer no tronco.
+- **Campos de tempo dos modelos** (`abreEm`, `linhas[].em`, `visor[].em`...): toda chave `em` ou terminada em `Em` aceita `"palavra:X"`.
+- **`"cortarSilencio": true`** (no nível do vídeo): tira o respiro que a voz do Gemini deixa antes de cada frase, para a pausa entre cenas ser só a `pausaDepois` (~0,6 s).
+
+### Objetos de verdade (feitos na hora, com material e reflexo)
+
+Objeto principal com cara de real, feito no código (`src/palco3d/real/`). Medidas em metros, menos os da mesa (em cm).
+
+| Modelo | O que é | Campos |
+|---|---|---|
+| `moeda` | moeda de R$ 1 bicolor (miolo prateado, anel dourado), borda serrilhada, "1" em relevo (cm) | `brilho` |
+| `cofrinho`, `pote` + `tampa`, `calendario-mesa`, `holerite`, `recorte`, `tampo`, `parede-janela`, `caneca`, `suculenta`, `luminaria`, `caderno`, `calculadora`, `oculos`, `lapis` | mesa de trabalho em miniatura (cm). O `holerite` escreve as linhas na hora (`linhas: [{rotulo, valor, cor, em, valorEm}]`); o calendário é dezembro de 2026 | ver `real/mesa.tsx` |
+| `split` | ar-condicionado de parede, branco, sem marca: visor de LED (`visor: [{em, valor}]`), `ligaEm`, aleta que abre e balança (`aleta: [{em, valor}]`) | |
+| `condensadora` | unidade de fora com grade e hélice girando (`giro`, `ligaEm`), suporte de parede | |
+| `canos` | canos de cobre com espuma pelos `pontos`; `fluxoEm` faz o calor correr laranja | |
+| `controle` | controle remoto com tela de cristal líquido (`visor`) | |
+| `termometro`, `medidor` | termômetro de parede (`valores` deslizando) e medidor de luz com disco girando (`velocidade`) | |
+| `casa-corte` | casa de bonecas com dois quartos (frente aberta), telhado de barro, janelas (`embacaEm`) | |
+| `cama`, `tapete`, `cortina`, `quadro`, `ventilador`, `cobertor`, `muro`, `luz-ponto` | apoio da casa | |
+| `particulas` | ar andando de um ponto a outro (`de`, `para`, `cor`, `quantidade`, `espalha`, `ondula`) | |
+| `celular` | smartphone grafite sem marca, tela animada de Pix (`modo`, `chaveDe`, `enviarEm`, `confirmacaoEm`, `notificacaoEm`...) | |
+| `envelope` + `brilho-pix` | o "pacote" do Pix com brilho verde-água e rastro | |
+| `banco-central`, `arquivo-chaves`, `banco`, `cofre`, `plato`, `poste-luz`, `fio`, `piso`, `poeira` | cenário de maquete (genérico, sem nome nem logo) | |
 
 O palco já faz sozinho: sombra de contato nos cantos (`"oclusao"`, `false` desliga), brilho em volta do que acende (`"brilhoLuzes"`) e vinheta leve.
 

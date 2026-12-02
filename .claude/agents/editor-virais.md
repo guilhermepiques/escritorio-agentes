@@ -85,25 +85,36 @@ O que vale de qualquer jeito:
 Quando o gerente disser que é turno de cortes, **pule as seções 1 e 2** e leia só a seção "O que todo corte precisa ter" de `conhecimento/cortes.md`. Para cada id (`crescimento/videos/<id>/`, com `formato: Corte` no `roteiro.md`):
 
 1. `node ferramentas/escritorio.mjs status editor-virais trabalhando "Corte: <título curto>"`
-2. `python ferramentas/cortes/cortes.py montar crescimento/videos/<id>` → baixa só o trecho, corta as pausas longas e os "ééé" (`editado.mp4`), acha rostos, trocas de câmera e quem está falando e grava `corte.json`.
-3. `node estudio/scripts/render-corte.mjs crescimento/videos/<id>`, com timeout de 600000 ms → `quadros/quadros.png` e `video.mp4`.
-4. Abra **só** `quadros/quadros.png` (6 momentos) e `capa.jpg`, e confira:
-   - rosto de quem fala dentro do quadro e centralizado;
+2. `python ferramentas/cortes/cortes.py montar crescimento/videos/<id>` → baixa só o trecho, corta as pausas longas e os "ééé" (`editado.mp4`), acha rostos (já descarta bonecos e quadros do cenário, estampa de camisa e fotos na parede), trocas de câmera e quem está falando e grava `corte.json`.
+3. `node estudio/scripts/render-corte.mjs crescimento/videos/<id> --quadros` (rápido) → `quadros/quadros.png` (um quadro no meio de **cada tomada**, tempos em `quadros/quadros.txt`) e `capa.jpg`.
+4. Abra `quadros/quadros.png` e `capa.jpg` e confira:
+   - rosto de quem fala dentro do quadro e centralizado (nada de estante, boneco ou parede);
    - gancho legível e sem cortar;
    - legenda legível, sem cobrir o rosto;
    - sem tela preta, sem marca d'água de outra rede.
-5. Se algo estiver errado, ajuste `corte.json` e rode o passo 3 de novo, no máximo 2 vezes:
-   - rosto fora do quadro ou câmera na pessoa errada: corrija o `x`/`y` (0 a 1) do segmento daquele momento; plano aberto com gente pequena: `"zoom": 1.25` (no máximo 1.4, senão a imagem fica borrada). Fundo desfocado (`"modo": "quadro"`) só em último caso: o dono não gosta;
-   - legenda em cima do rosto: `"legenda": {"tamanho": 76}` ou mova o rosto com `y`;
-   - gancho até o fim do vídeo: `"gancho": {"ate": -1}`;
-   - zoom dinâmico estranho (aproximação cortando cabeça, pulo demais): tire o tempo de `zooms.enfases` ou `zooms.pulos` no `corte.json`;
-   - capa com rosto ruim (olho fechado, de costas): troque `capa.em` por outro momento (s).
+
+   Leia também o `checagem.md`, se já existir, e as palavras com certeza baixa que o `montar` deixou: nome próprio estranho é provável erro de transcrição.
+5. Se algo estiver errado, **escreva a correção em `"ajustes"` no `corte.json`** (nunca direto em `segmentos`, `palavras`, `capa` ou `zooms`, que o `montar` refaz), rode `python ferramentas/cortes/cortes.py aplicar crescimento/videos/<id>` (na hora, sem detectar de novo) e volte ao passo 3, no máximo 2 vezes. Os `ajustes` sobrevivem a um novo `montar`, mesmo com `--rebaixar` e trecho mudado:
+   ```json
+   "ajustes": {
+     "enquadramento": [{"de": 27.0, "ate": 29.0, "x": 0.49, "y": 0.33, "zoom": 1.0}],
+     "palavras": {"Rakuta": "Rockstar", "Moura": ""},
+     "capa": 22.5,
+     "sem_zoom": [12.3]
+   }
+   ```
+   - rosto fora do quadro ou câmera na pessoa errada: um item em `enquadramento` com o intervalo (s do vídeo), `x`/`y` (0 a 1) e `zoom`; plano aberto com gente pequena: `1.25` (no máximo 1.4, senão fica borrado). Fundo desfocado (`"modo": "quadro"`) só em último caso: o dono não gosta;
+   - palavra errada na legenda: `palavras` troca em toda a legenda; `""` tira a palavra (quando não dá para ter certeza do que foi dito);
+   - capa com rosto ruim (olho fechado, de costas, gancho nos olhos): `capa` com outro momento (s);
+   - zoom dinâmico estranho (aproximação cortando cabeça, pulo demais): o tempo em `sem_zoom`;
+   - legenda em cima do rosto: `"legenda": {"tamanho": 76}` (fora de `ajustes`) ou mova o rosto com `y`;
+   - gancho até o fim do vídeo: `"gancho": {"ate": -1}`.
 
    Nunca mude o trecho ou o gancho por conta própria: isso é com o gerente.
-6. Confira no resumo: `1080x1920`, `h264 + aac`. A duração fica **menor** que a do `trecho:`, porque o `montar` corta as pausas.
-7. `node ferramentas/escritorio.mjs evento editor-virais "Corte pronto: <título curto>" <id>`. O `status:` do roteiro **não muda** (quem muda é a Renata).
+6. `node estudio/scripts/render-corte.mjs crescimento/videos/<id>`, com timeout de 600000 ms → `video.mp4`. Confira no resumo: `1080x1920`, `h264 + aac`. A duração fica **menor** que a do `trecho:`, porque o `montar` corta as pausas.
+7. `node ferramentas/escritorio.mjs evento editor-virais "Corte montado: <título curto>" <id>`. O `status:` do roteiro **não muda** (quem muda é a Renata), e "pronto para postar" é só o gerente quem anuncia, depois que o dono aprova.
 
-Responda ao gerente com uma linha por corte: `id — duração — o que ajustou (se ajustou)`.
+Responda ao gerente com uma linha por corte: `id — duração — o que ajustou (se ajustou)`, contando quantos itens de `ajustes` precisou.
 
 ## 3. Fim
 

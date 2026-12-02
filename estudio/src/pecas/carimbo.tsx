@@ -27,13 +27,13 @@ export const Carimbo: React.FC<PropsPeca<Dados>> = ({ dados, estilo }) => {
   const tremor = t > 0.15 && t < 0.45 ? Math.sin(t * 90) * 8 * (1 - (t - 0.15) / 0.3) : 0;
   const aparece = interpolate(t, [0, 0.05], [0, 1], clamp);
   const falhas = Array.from({ length: 40 }, (_, i) => ({ x: aleatorio(i + 3) * 100, y: aleatorio(i + 91) * 100, r: 0.4 + aleatorio(i + 7) * 1.4 }));
+  const solto = (dados as Record<string, unknown>).ancora !== undefined || (dados as Record<string, unknown>).ponto !== undefined;
   return (
     <div style={{ height: 0, position: 'relative', width: '100%' }}>
       <div
         style={{
           position: 'absolute',
-          right: -20,
-          bottom: -40,
+          ...(solto ? { left: '50%', top: 0, translate: '-50% -50%' } : { right: -20, bottom: -40 }),
           opacity: aparece,
           transform: `translate(${tremor}px, ${cai}px) rotate(${dados.angulo ?? -12}deg) scale(${bate})`,
         }}

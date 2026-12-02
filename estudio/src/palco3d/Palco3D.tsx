@@ -18,6 +18,8 @@ import { CURVAS, cl01, graus, lerp, lerp3, v3, type V3 } from './anim';
 import { poseCamera } from './camera';
 import { ContextoAcabamento, MODELOS, PARTE_PRINCIPAL } from './modelos';
 import { ModeloGLB, type DadosGLB } from './glb';
+import { COR_TEXTURA, texturaManchas, texturaProcedural } from './texturas';
+import { useFontesCanvas } from './real/comum';
 
 // Cada luz: céu em degradê (topo → horizonte), cor do chão, luzes e de onde vem o sol.
 // "poeira" é a luz de fim de tarde empoeirado das referências (céu bege, sol baixo, sombra longa).
@@ -194,9 +196,20 @@ const UmObjeto: React.FC<{ o: Objeto3D; t: number; fps: number; atraso: number; 
     const curva = CURVAS[m.suave ?? 'suave'] ?? CURVAS.suave;
     const p = curva(cl01((t - m.de) / Math.max(0.001, m.ate - m.de)));
     if (m.posicao) pos = lerp3(pos, m.posicao, p);
+    // "arco": sobe e desce no caminho (moeda jogada, pacote pulando), em metros no meio do trajeto
+    if (m.arco && t < m.ate) pos = [pos[0], pos[1] + Math.sin(Math.PI * p) * Number(m.arco), pos[2]];
     if (m.rotacao) rot = lerp3(rot, m.rotacao, p);
     if (m.escala !== undefined) esc = lerp3(esc, v3(m.escala, [1, 1, 1]), p);
     if (m.opacidade !== undefined) opac = lerp(opac, m.opacidade, p);
+  }
+  // "tremeEm" + "tremeDur" + "tremeForca": o objeto treme de leve (a força some aos poucos)
+  if (o.tremeEm !== undefined) {
+    const de = Number(o.tremeEm);
+    const dur = Number(o.tremeDur ?? 0.4);
+    if (t >= de && t <= de + dur) {
+      const f = Number(o.tremeForca ?? 0.05) * (1 - (t - de) / dur);
+      pos = [pos[0] + Math.sin(t * 70) * f, pos[1], pos[2] + Math.sin(t * 53 + 1) * f];
+    }
   }
   if (o.girar) rot = [rot[0] + o.girar[0] * t, rot[1] + o.girar[1] * t, rot[2] + o.girar[2] * t];
   rot = [rot[0], rot[1] + giroVar, rot[2]];
@@ -227,6 +240,7 @@ const UmObjeto: React.FC<{ o: Objeto3D; t: number; fps: number; atraso: number; 
               glb={glb}
               t={t}
               tinta={o.cor}
+              folhagem={o.folhagem as string | undefined}
               acao={o.acao}
               acaoEm={typeof o.acaoEm === 'number' ? o.acaoEm : 0}
               repetir={o.repetirAcao !== false}
@@ -276,6 +290,8 @@ const Objeto: React.FC<{ o: Objeto3D; i: number; t: number; fps: number }> = ({ 
 export const Palco3D: React.FC<{ palco: TPalco }> = ({ palco }) => {
   const frame = useCurrentFrame();
   const { width, height, fps } = useVideoConfig();
+  // o palco só monta com as fontes das telas e papéis carregadas (o texto nunca sai na fonte reserva)
+  const fontesProntas = useFontesCanvas();
   const t = frame / fps;
   const luz = LUZES[palco.luz ?? 'dia'] ?? LUZES.dia;
   const horizonte = palco.ceu ?? luz.horizonte;
@@ -286,39 +302,41 @@ export const Palco3D: React.FC<{ palco: TPalco }> = ({ palco }) => {
   const oclusao = palco.oclusao === false ? 0 : typeof palco.oclusao === 'number' ? palco.oclusao : 1;
   const brilho = palco.brilhoLuzes === false ? 0 : typeof palco.brilhoLuzes === 'number' ? palco.brilhoLuzes : 0.6;
   // gira a HDRI para o sol da foto ficar do mesmo lado do sol que faz a sombra
-  const giroSol = (Math.atan2(luz.posSol[0], luz.posSol[2]) * 180) / Math.PI;
+  const fonteSol = (palco.sol as V3 | undefined) ?? luz.posSol;
+  const giroSol = (Math.atan2(fonteSol[0], fonteSol[2]) * 180) / Math.PI;
+  // sol: direção de onde vem a luz (o roteiro pode pedir "sol baixo entrando pela janela")
+  const area = palco.sombraArea ?? 45;
+  const dirSol = new THREE.Vector3(...((palco.sol as V3 | undefined) ?? luz.posSol)).normalize();
+  const posSol = dirSol.clone().multiplyScalar(area * 1.5).toArray() as V3;
   const miniatura = palco.miniatura === true ? 1 : typeof palco.miniatura === 'number' ? palco.miniatura : 0;
+  if (!fontesProntas) return <AbsoluteFill />;
   return (
     <AbsoluteFill>
-      <ThreeCanvas width={width} height={height} shadows="percentage" camera={{ fov: 50, near: 0.1, far: 400, position: [7, 6, 11] }} gl={{ antialias: true }}>
+      <ThreeCanvas width={width} height={height} shadows="percentage" camera={{ fov: 50, near: palco.perto ?? 0.1, far: palco.longe ?? 400, position: [7, 6, 11] }} gl={{ antialias: true }}>
         <Ceu topo={topo} horizonte={horizonte} />
         {palco.neblina !== false ? <fog attach="fog" args={[horizonte, neblina, neblina * 3]} /> : null}
         {palco.hdri ? <Ambiente nome={palco.hdri} forca={palco.ambiente ?? 0.3} giro={giroSol} /> : null}
         <hemisphereLight args={[luz.hemiCeu, luz.hemiChao, palco.hdri ? luz.hemi * 0.35 : luz.hemi]} />
         <ambientLight intensity={palco.hdri ? 0 : luz.amb} />
         <directionalLight
-          position={luz.posSol}
-          intensity={luz.sol}
+          position={posSol}
+          intensity={luz.sol * (palco.forcaSol ?? 1)}
           color={luz.corSol}
           castShadow
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-left={-45}
-          shadow-camera-right={45}
-          shadow-camera-top={45}
-          shadow-camera-bottom={-45}
-          shadow-camera-near={-60}
-          shadow-camera-far={120}
+          shadow-camera-left={-area}
+          shadow-camera-right={area}
+          shadow-camera-top={area}
+          shadow-camera-bottom={-area}
+          shadow-camera-near={-area * 2}
+          shadow-camera-far={area * 4}
           shadow-radius={6}
           shadow-blurSamples={16}
           shadow-bias={-0.0004}
+          shadow-normalBias={(area / 45) * 0.02}
         />
         <Camera palco={palco} t={t} />
-        {chao ? (
-          <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
-            <planeGeometry args={[400, 400]} />
-            <meshStandardMaterial color={chao} roughness={1} envMapIntensity={1} />
-          </mesh>
-        ) : null}
+        {chao ? <Chao palco={palco} cor={chao} /> : null}
         {(palco.objetos ?? []).map((o, i) => (
           <Objeto key={i} o={o} i={i} t={t} fps={fps} />
         ))}
@@ -356,5 +374,45 @@ const Miniatura: React.FC<{ forca: number }> = ({ forca }) => {
       {faixa('top', 38, 9)}
       {faixa('bottom', 30, 11)}
     </AbsoluteFill>
+  );
+};
+
+/**
+ * Chão com textura (nunca cor lisa): grama, terra, asfalto, calçada, areia, madeira, taco, tijolo,
+ * água ou plantação, gerada no código. "chaoTextura": false volta à cor lisa; "chaoEscala" = metros
+ * (unidades) de cada repetição. Na grama e na terra, manchas grandes quebram a repetição.
+ */
+const Chao: React.FC<{ palco: TPalco; cor: string }> = ({ palco, cor }) => {
+  const tipo = palco.chaoTextura === false ? null : (palco.chaoTextura ?? 'grama');
+  const tamanho = palco.chaoTamanho ?? 400;
+  const escala = palco.chaoEscala ?? 8;
+  const mapa = useMemo(() => {
+    if (!tipo) return null;
+    const t = texturaProcedural(tipo, palco.chao ? cor : COR_TEXTURA[tipo]).clone();
+    t.repeat.set(tamanho / escala, tamanho / escala);
+    t.needsUpdate = true;
+    return t;
+  }, [tipo, cor, tamanho, escala, palco.chao]);
+  const manchas = useMemo(() => {
+    if (tipo !== 'grama' && tipo !== 'terra') return null;
+    const t = texturaManchas().clone();
+    t.repeat.set(tamanho / (escala * 9), tamanho / (escala * 9));
+    t.needsUpdate = true;
+    return t;
+  }, [tipo, tamanho, escala]);
+  const y = palco.chaoAltura ?? 0;
+  return (
+    <group position={[0, y, 0]}>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[tamanho, tamanho]} />
+        <meshStandardMaterial color={mapa ? '#ffffff' : cor} map={mapa} roughness={palco.chaoBrilho ? 1 - palco.chaoBrilho : 0.95} bumpMap={mapa} bumpScale={escala * 0.004} envMapIntensity={1} />
+      </mesh>
+      {manchas ? (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, escala * 0.001, 0]} receiveShadow>
+          <planeGeometry args={[tamanho, tamanho]} />
+          <meshStandardMaterial color="#2c3014" alphaMap={manchas} transparent opacity={0.35} depthWrite={false} polygonOffset polygonOffsetFactor={-1} roughness={1} />
+        </mesh>
+      ) : null}
+    </group>
   );
 };

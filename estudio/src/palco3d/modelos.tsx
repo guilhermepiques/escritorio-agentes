@@ -5,6 +5,10 @@
 import React, { createContext, useContext } from 'react';
 import type {} from '@react-three/fiber';
 import * as THREE from 'three';
+import { Moeda, Cofrinho, Pote, Tampa, Calendario, Holerite, Recorte, Tampo, ParedeJanela, Caneca, Suculenta, Luminaria, Caderno, Calculadora, Oculos, Lapis } from './real/mesa';
+import { Piso, Poeira, Fio } from './real/comum';
+import { Poste, Celular, Envelope, Brilho, BancoCentral, Arquivo, Banco, Cofre, Plato } from './real/pix';
+import { Cama, Tapete, LuzPonto, Split, Condensadora, Canos, Controle, Termometro, Medidor, CasaCorte, Muro, Cortina, Quadro, Ventilador, Cobertor, Particulas } from './real/casa';
 
 /** Acabamento do objeto inteiro (vem do video.json). */
 export type Acabamento = { opacidade: number; brilho: number; emissivo?: string; forca: number };
@@ -459,4 +463,49 @@ export const MODELOS: Record<string, React.FC<PropsModelo>> = {
   'caminhao': Caminhao,
   'aviao': Aviao,
   'asa-corte': AsaCorte,
+  // feitos na hora, com cara de real (real/): ver CATALOGO, "Objetos de verdade"
+  'piso': Piso,
+  'poeira': Poeira,
+  'fio': Fio,
+  'moeda': Moeda,
+  'cofrinho': Cofrinho,
+  'pote': Pote,
+  'tampa': Tampa,
+  'calendario-mesa': Calendario,
+  'holerite': Holerite,
+  'recorte': Recorte,
+  'tampo': Tampo,
+  'parede-janela': ParedeJanela,
+  'caneca': Caneca,
+  'suculenta': Suculenta,
+  'luminaria': Luminaria,
+  'caderno': Caderno,
+  'calculadora': Calculadora,
+  'oculos': Oculos,
+  'lapis': Lapis,
+  'split': Split,
+  'celular': Celular,
+  'poste-luz': Poste,
+  'envelope': Envelope,
+  'brilho-pix': Brilho,
+  'banco-central': BancoCentral,
+  'arquivo-chaves': Arquivo,
+  'banco': Banco,
+  'cofre': Cofre,
+  'plato': Plato,
+  'cama': Cama,
+  'tapete': Tapete,
+  'luz-ponto': LuzPonto,
+  'condensadora': Condensadora,
+  'canos': Canos,
+  'controle': Controle,
+  'termometro': Termometro,
+  'medidor': Medidor,
+  'casa-corte': CasaCorte,
+  'muro': Muro,
+  'cortina': Cortina,
+  'quadro': Quadro,
+  'ventilador': Ventilador,
+  'cobertor': Cobertor,
+  'particulas': Particulas,
 };

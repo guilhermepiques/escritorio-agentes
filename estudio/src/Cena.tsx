@@ -118,7 +118,7 @@ export const Cena: React.FC<{
       {flash > 0 ? <AbsoluteFill style={{ background: '#fff', opacity: flash }} /> : null}
       {cena.narracao ? (
         <Sequence from={Math.round(em * fps)} layout="none">
-          <Audio src={staticFile(cena.narracao.arquivo)} volume={volumes.narracao} />
+          <Audio src={staticFile(cena.narracao.arquivo)} volume={volumes.narracao} startFrom={Math.round((cena.narracao.corte ?? 0) * fps)} />
         </Sequence>
       ) : null}
       {cena.efeitos.map((e, i) => (
