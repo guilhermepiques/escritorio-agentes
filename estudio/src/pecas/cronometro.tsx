@@ -3,11 +3,12 @@ import { Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConf
 import type { PropsPeca } from '../tipos';
 import { fonte } from '../estilos/fontes';
 import { clamp } from '../util';
+import { Mostrador } from './velocimetro';
 
 type Dados = {
   segundos?: number;
   comecaEm?: number; // s
-  forma?: 'circulo' | 'barra' | 'numero';
+  forma?: 'circulo' | 'barra' | 'numero' | 'velocimetro';
   som?: string; // tique, toque, tic-tac, tic-tac2... ou nenhum
   tamanho?: number;
 };
@@ -42,6 +43,15 @@ export const Cronometro: React.FC<PropsPeca<Dados>> = ({ dados, estilo, volumeEf
         <div style={{ height: 46, borderRadius: 999, background: estilo.cores.contorno, overflow: 'hidden', border: `5px solid ${estilo.cores.contorno}` }}>
           <div style={{ width: `${fracao * 100}%`, height: '100%', borderRadius: 999, background: cor }} />
         </div>
+      </div>
+    );
+  }
+  if (dados.forma === 'velocimetro') {
+    // o ponteiro desce do máximo até zero, um tique por segundo
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', transform: `scale(${1 + (pulso - 1) * 0.3})` }}>
+        {sons}
+        <Mostrador estilo={estilo} fracao={fracao} max={segundos} marcas={segundos <= 10 ? segundos + 1 : 6} visor={String(numero)} vermelhoAte={1 / segundos} tamanho={dados.tamanho ?? 460} corPonteiro={cor} />
       </div>
     );
   }

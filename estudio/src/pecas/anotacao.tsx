@@ -1,7 +1,7 @@
-import React from 'react';
-import { Easing, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
+import React, { useEffect, useRef, useState } from 'react';
+import { Easing, continueRender, delayRender, interpolate, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { PropsPeca } from '../tipos';
-import { fonteVariante } from '../estilos/fontes';
+import { esperaFonteVariante, fonteVariante } from '../estilos/fontes';
 import { clamp } from '../util';
 import { VERMELHO_CANETA, type Px } from './soltas';
 
@@ -16,6 +16,43 @@ type Dados = {
 };
 
 /**
+ * Largura real do texto, medida na própria página depois que as fontes carregaram. O quadro em que
+ * a anotação aparece espera a medida (delayRender), então a trava da borda já vale nele.
+ */
+function useLarguraReal(ativo: boolean, texto: string): [React.RefObject<HTMLSpanElement | null>, number | null] {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [larg, setLarg] = useState<number | null>(null);
+  const espera = useRef<number | null>(null);
+  if (ativo && larg === null && espera.current === null) espera.current = delayRender('medindo o texto da anotação');
+  useEffect(() => {
+    if (!ativo || larg !== null) return;
+    let vivo = true;
+    // espera a Caveat do Remotion terminar de carregar e só então mede
+    esperaFonteVariante('Caveat', '700')
+      .catch(() => undefined)
+      .then(() => {
+        if (vivo) setLarg(ref.current?.offsetWidth ?? 0);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [ativo, larg, texto]);
+  useEffect(() => {
+    if (larg !== null && espera.current !== null) {
+      continueRender(espera.current);
+      espera.current = null;
+    }
+  }, [larg]);
+  useEffect(
+    () => () => {
+      if (espera.current !== null) continueRender(espera.current);
+    },
+    [],
+  );
+  return [ref, larg];
+}
+
+/**
  * Anotação à mão, como caneta vermelha sobre a imagem: o texto se escreve e uma seta curva aponta para o ponto.
  * Use com "ancora" (ponto 3D, acompanha a câmera) ou "ponto" ([x, y] de 0 a 1).
  */
@@ -24,9 +61,11 @@ export const Anotacao: React.FC<PropsPeca<Dados>> = ({ dados }) => {
   const { fps } = useVideoConfig();
   const p = dados._px?.[0];
   const t = frame / fps - (dados.entraEm ?? 0);
+  const tam = dados.tamanho ?? 58;
+  const fonteTexto = fonteVariante('Caveat', '700');
+  const [refTexto, larg] = useLarguraReal(!!p && t >= 0, dados.texto);
   if (!p || t < 0) return null;
   const cor = dados.cor ?? VERMELHO_CANETA;
-  const tam = dados.tamanho ?? 58;
   const dist = dados.distancia ?? 190;
   const lado = dados.lado ?? 'direita';
 
@@ -38,7 +77,15 @@ export const Anotacao: React.FC<PropsPeca<Dados>> = ({ dados }) => {
     baixo: [dist * 0.25, dist],
   };
   const [dx, dy] = desl[lado] ?? desl.direita;
-  const ax = p.x + dx;
+  // o texto nunca sai da tela: perto da borda ele chega para dentro, e a seta sai de onde ele ficou
+  const minX = 24;
+  const maxX = 1056;
+  let ax = p.x + dx;
+  if (larg !== null) {
+    if (lado === 'esquerda') ax = Math.min(Math.max(ax, minX + larg), maxX);
+    else if (lado === 'cima' || lado === 'baixo') ax = Math.min(Math.max(ax, minX + larg / 2), maxX - larg / 2);
+    else ax = Math.max(Math.min(ax, maxX - larg), minX);
+  }
   const ay = p.y + dy;
 
   // 1) o texto se escreve da esquerda para a direita; 2) a seta se desenha até o ponto
@@ -112,7 +159,7 @@ export const Anotacao: React.FC<PropsPeca<Dados>> = ({ dados }) => {
         style={{
           position: 'absolute',
           ...caixa,
-          ...fonteVariante('Caveat', '700'),
+          ...fonteTexto,
           fontSize: tam,
           lineHeight: 1,
           color: cor,
@@ -123,20 +170,23 @@ export const Anotacao: React.FC<PropsPeca<Dados>> = ({ dados }) => {
           clipPath: `inset(-20% ${(1 - escrita) * 100}% -20% -5%)`,
         }}
       >
-        {dados.texto}
-        {dados.riscarEm !== undefined ? (
-          <div
-            style={{
-              position: 'absolute',
-              left: '-4%',
-              top: '52%',
-              height: Math.max(5, tam * 0.09),
-              borderRadius: 4,
-              background: cor,
-              width: `${108 * interpolate(frame / fps, [dados.riscarEm, dados.riscarEm + 0.3], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) })}%`,
-            }}
-          />
-        ) : null}
+        {/* o texto (e o traço que risca) medem só a palavra, não a caixa de 600 px de "cima"/"baixo" */}
+        <span ref={refTexto} style={{ position: 'relative', display: 'inline-block' }}>
+          {dados.texto}
+          {dados.riscarEm !== undefined ? (
+            <span
+              style={{
+                position: 'absolute',
+                left: '-4%',
+                top: '52%',
+                height: Math.max(5, tam * 0.09),
+                borderRadius: 4,
+                background: cor,
+                width: `${108 * interpolate(frame / fps, [dados.riscarEm, dados.riscarEm + 0.3], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) })}%`,
+              }}
+            />
+          ) : null}
+        </span>
       </div>
     </>
   );

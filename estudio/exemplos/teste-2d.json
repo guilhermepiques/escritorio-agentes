@@ -1,0 +1,98 @@
+{
+  "titulo": "Teste do 2D: câmera, cenários, legenda por cena e peças novas",
+  "voz": { "nome": "francisca", "velocidade": 4 },
+  "estilo": { "atalho": "neon", "emoji": "3d", "cores": { "destaque": "#FFD23F", "destaque2": "#3EE6D0", "cartao": "#1B1238", "cartaoTexto": "#FFFFFF" } },
+  "legenda": { "modo": "karaoke", "palavrasPorVez": 3, "posicao": "baixo", "tamanho": 70, "contorno": 6 },
+  "cenas": [
+    {
+      "narracao": "Pegue a saída certa para chegar na cidade.",
+      "cenario": { "nome": "estrada", "hora": "por-do-sol" },
+      "camera2d": { "mov": "empurrao", "forca": 0.8 },
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "placa", "titulo": "Saída 3", "linhas": [{ "texto": "Vice Beach", "seta": "direita", "detalhe": "12 km" }, { "texto": "Porto Velho", "seta": "esquerda", "detalhe": "40 km" }], "correta": 0, "revelarEm": "palavra:cidade" }
+      ],
+      "efeitos": [{ "som": "acerto", "em": "palavra:cidade" }]
+    },
+    {
+      "narracao": "Real ou inventado? A resposta é inventado.",
+      "cenario": { "nome": "orla", "hora": "noite", "escurecer": 0.25 },
+      "camera2d": { "pontos": [{ "em": 0, "zoom": 1.1, "giro": -2 }, { "em": "palavra:resposta", "zoom": 1.25, "giro": 2, "suave": "rapido" }], "tremor": { "de": "palavra:inventado#2", "ate": "palavra:inventado#2+0.4" } },
+      "legenda": false,
+      "entrada": "soco",
+      "pausaDepois": 0.6,
+      "pecas": [{ "tipo": "neon", "textos": ["Real", "Inventado"], "escolha": 1, "escolhaEm": "palavra:inventado#2" }]
+    },
+    {
+      "narracao": "No mapa, a cidade fica aqui, bem na ponta. E a rota sai do norte.",
+      "cenario": { "nome": "papel", "folha": false },
+      "camera2d": { "pontos": [{ "em": 0, "zoom": 0.85 }, { "em": "palavra:aqui", "zoom": 1.5, "x": 0.66, "y": 0.62, "suave": "rapido" }, { "em": "palavra:rota", "zoom": 1, "x": 0.5, "y": 0.5, "corte": true }] },
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "mapa", "ponto": [0.5, 0.48], "larguraSolta": 860, "titulo": "Leonida", "locais": [{ "nome": "a cidade", "x": 0.86, "y": 0.78, "em": "palavra:aqui" }, { "nome": "norte", "x": 0.3, "y": 0.16, "em": "palavra:norte" }], "rota": { "pontos": [[0.3, 0.16], [0.6, 0.3], [0.78, 0.55], [0.86, 0.78]], "em": "palavra:rota", "duracao": 1.2 } },
+        { "tipo": "anotacao", "texto": "Flórida", "ponto": [0.93, 0.3], "lado": "cima", "fixo": true, "riscarEm": "palavra:ponta", "entraEm": 0.3 }
+      ]
+    },
+    {
+      "narracao": "Pergunta: qual veio primeiro? Você tem três segundos.",
+      "cenario": { "nome": "palco", "cor1": "#ff3fa4", "cor2": "#38e1ff" },
+      "camera2d": { "pontos": [{ "em": 0, "zoom": 1.15, "y": 0.47 }, { "em": "palavra:primeiro", "zoom": 1.15, "y": 0.47 }, { "em": "palavra:primeiro+0.01", "zoom": 1.35, "y": 0.5, "corte": true }, { "em": "fim-da-narracao+3", "zoom": 1.05, "y": 0.5 }] },
+      "legenda": { "posicao": "cima" },
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "pergunta", "pergunta": "Qual veio PRIMEIRO?", "destaque": ["PRIMEIRO"], "corDestaque": "#FF3B5C", "alternativas": ["O carro", "A moto", "O barco"], "tamanhoAlternativas": 52, "correta": 1, "revelarEm": "fim-do-cronometro", "corCerta": "#3EE6D0" },
+        { "tipo": "cronometro", "segundos": 3, "comecaEm": "fim-da-narracao", "forma": "velocimetro", "tamanho": 380 }
+      ]
+    },
+    {
+      "narracao": "Aí chegou a mensagem do motel.",
+      "cenario": { "nome": "piscina", "hora": "por-do-sol" },
+      "camera2d": "pan-direita",
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "balao", "mensagens": [{ "texto": "Chegou?", "lado": "esquerda", "emoji": "🙂", "em": 0.2 }, { "texto": "Tô na piscina 🏊", "lado": "direita", "em": "palavra:mensagem" }, { "texto": "Desce aqui!", "lado": "esquerda", "emoji": "🙂", "em": "fim-da-narracao+0.3" }] }
+      ]
+    },
+    {
+      "narracao": "Em um dia, o jogo vendeu mais que o filme e a série juntos.",
+      "estilo": { "atalho": "impacto", "fundo": { "tipo": "degrade" }, "cores": { "fundo": "#120A2A", "fundo2": "#3A1C5C", "destaque": "#FFC94A", "texto": "#FFFFFF", "contorno": "#0A0618" } },
+      "camera2d": { "mov": "recuo" },
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "torres", "prefixo": "R$ ", "sufixo": " bi", "casas": 1, "altura": 560, "torres": [{ "valor": 1.2, "rotulo": "filme", "em": "palavra:filme" }, { "valor": 0.8, "rotulo": "série", "em": "palavra:série" }, { "valor": 3.5, "rotulo": "jogo", "em": "palavra:jogo" }] }
+      ]
+    },
+    {
+      "narracao": "O hype foi a cem. E a data? Dois mil e vinte e cinco, não. Vinte e seis, sim.",
+      "cenario": { "nome": "estrada", "hora": "noite", "carro": false },
+      "camera2d": "subir",
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "velocimetro", "valor": 100, "max": 120, "unidade": "de hype", "rotulo": "HYPE", "tamanho": 420, "comecaEm": "palavra:hype" },
+        { "tipo": "lista", "compacta": true, "tamanho": 56, "numerada": false, "destacarAtual": false, "itens": [{ "texto": "2025", "emoji": "❓", "riscarEm": "palavra:não", "trocaEm": "palavra:não", "emojiDepois": "❌" }, { "texto": "2026", "emoji": "❓", "trocaEm": "palavra:sim", "emojiDepois": "✅" }], "tempos": ["palavra:data", "palavra:data+0.3"] }
+      ]
+    },
+    {
+      "narracao": "Quantas você acertou? Veja a sua faixa.",
+      "cenario": { "nome": "palco", "hora": "dia" },
+      "camera2d": "giro",
+      "legenda": false,
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "placar", "mito": 2, "verdade": 3, "crescerEm": "palavra:faixa", "rotuloA": "ERROS", "rotuloB": "ACERTOS" },
+        { "tipo": "placar-faixas", "faixas": [{ "de": 0, "ate": 2, "texto": "carregando", "emoji": "⏳" }, { "de": 3, "ate": 4, "texto": "craque", "emoji": "😎" }, { "de": 5, "texto": "zerou", "emoji": "🏆" }], "tempos": ["palavra:acertou", "palavra:Veja", "palavra:faixa"] }
+      ]
+    },
+    {
+      "narracao": "Mil vendas no primeiro minuto.",
+      "estilo": { "atalho": "pop" },
+      "pecas": [{ "tipo": "numero", "ate": 1000, "sufixo": " vendas" }, { "tipo": "comparacao", "compacta": true, "a": { "emoji": "🚗", "texto": "carro" }, "b": { "emoji": "🛥️", "texto": "barco" }, "porcentagens": [62, 38], "revelarEm": "palavra:minuto" }]
+    },
+    {
+      "narracao": "E no segundo minuto, mais mil.",
+      "entrada": "continua",
+      "estilo": { "atalho": "pop" },
+      "pecas": [{ "tipo": "numero", "de": 1000, "ate": 2000, "sufixo": " vendas", "comecaEm": "palavra:mais" }, { "tipo": "comparacao", "compacta": true, "a": { "emoji": "🚗", "texto": "carro" }, "b": { "emoji": "🛥️", "texto": "barco" }, "porcentagens": [62, 38], "revelarEm": 0 }]
+    }
+  ]
+}

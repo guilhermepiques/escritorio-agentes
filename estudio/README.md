@@ -75,6 +75,7 @@ npm run render  -- ../crescimento/videos/<id>   # gera o video.mp4
 | `estilo` | sim | `atalho` (ponto de partida) + qualquer campo para mudar (`cores`, `fonte`, `fonteApoio`, `fundo`, `animacao`, `contorno`, `sombra`, `cantos`, `maiusculas`) |
 | `legenda` | não | `modo`, `palavrasPorVez`, `posicao`, `tamanho`, `fonte`, `cor`, `corDestaque`, `caixa`, `maiusculas` |
 | `volumes` | não | `narracao` (padrão 1) e `efeitos` (padrão 0,5) |
+| `cenario` | não | cenário ilustrado para todas as cenas sem `palco3d` (ver CATALOGO, "2D sem cara de slide") |
 | `cenas` | sim | a lista de cenas, na ordem |
 
 ### Nível da cena
@@ -91,12 +92,17 @@ npm run render  -- ../crescimento/videos/<id>   # gera o video.mp4
 | `pecas` | lista de peças, empilhadas de cima para baixo e centralizadas na área segura |
 | `efeitos` | lista de `{ "som": "ding", "em": <tempo>, "volume": 0.8 }` |
 | `palco3d` | cena inteira em 3D por trás das peças e da legenda (troca o fundo). Ver "Palco 3D" abaixo |
+| `cenario` | cenário ilustrado de tela cheia, em camadas com parallax (troca o fundo): `"estrada"` ou `{ "nome", "hora", "escurecer", ... }`. `false` desliga o do vídeo nesta cena |
+| `camera2d` | câmera 2D sobre o cenário: um movimento pronto (`"empurrao"`), `{ "mov", "de", "ate", "forca" }` ou `{ "pontos": [{ em, zoom, x, y, giro, suave, corte }], "tremor", "deriva", "pecas" }`. Não vale com `palco3d` |
+| `legenda` | `false` desliga a legenda só nesta cena; um objeto muda campos só nela (`{ "posicao": "cima" }`) |
 
 Toda peça aceita, além dos campos próprios (ver CATALOGO):
 
 - `entraEm`: quando aparece;
 - `saiEm`: quando some;
 - `animacao`: troca o jeito de entrar só nesta peça.
+
+Os campos de tempo dentro de listas das peças (`itens[].riscarEm`, `mensagens[].em`, `torres[].em`, `locais[].em`...) também aceitam `"palavra:X"`.
 
 ### Tempos
 
@@ -220,6 +226,8 @@ Além das vozes do `edge-tts`, o estúdio fala com as vozes do **Gemini**, do Go
   - `src/pecas/`: uma peça por arquivo, registrada em `src/pecas/index.ts`;
   - `src/estilos/`: `atalhos.json` (estilos prontos) e `fontes.ts`;
   - `src/Cena.tsx`, `src/Legenda.tsx` e `src/Fundo.tsx`: a montagem de cada cena;
+  - `src/cenarios/`: os cenários ilustrados do 2D (um por arquivo, registrados em `index.tsx`; desenho comum em `comum.tsx`);
+  - `src/camera2d.ts`: a câmera 2D (as mesmas curvas do palco 3D);
   - `src/palco3d/`: o palco 3D (`Palco3D.tsx`), os modelos (`modelos.tsx`) e as contas de movimento (`anim.ts`);
   - `scripts/render.mjs`: o comando principal;
   - `scripts/tts.py`: a voz;

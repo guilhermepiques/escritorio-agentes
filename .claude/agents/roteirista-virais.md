@@ -66,6 +66,7 @@ Regras do roteiro:
 - **Na tela:** até 6 palavras por cena; o texto da tela **complementa** a narração e não precisa repetir tudo.
 - **Destaques na narração:** com a legenda `editorial`, ponha entre `*asteriscos*` o trecho que é a ideia da cena (`"vai poder *desligar a sua usina*"`). Ele aparece em itálico colorido. Use 1 ou 2 por cena.
 - **Câmera de Reels:** em cena 3D, dirija a câmera com os movimentos de "Câmera de Reels" do `estudio/CATALOGO.md` (empurrão, mergulho, órbita, passagem, recuo, corte seco), trocando de ângulo a cada 1,5 a 3 s e chegando no objeto na palavra que fala dele.
+- **Cena em 2D:** escolha o cenário ilustrado (`estrada`, `orla`, `piscina`, `papel`, `palco`, com a hora), diga o movimento da câmera 2D e em que palavra ele chega, e em quais cenas a legenda sai (`"legenda": false` quando o texto grande repete a fala). Veja "2D sem cara de slide" e "Peças desenhadas para o 2D" no `estudio/CATALOGO.md`.
 - **Objeto principal:** diga qual é o objeto principal do vídeo e como ele é de verdade ("placa solar azul-escura com moldura de alumínio, células visíveis"). O Edu faz um modelo bem feito só para ele.
 - **Marcações à mão:** no palco 3D, peça `anotacao` (nome de algo com seta), `marca-x` (o que foi cortado ou desligado), `alvo` ("é aqui") e `manchete` (a notícia que é a fonte). Diga em que objeto e em que palavra.
 - **Narração:** português do Brasil falado, frases curtas, como se fala. Números por extenso quando soar melhor. Ela vai ser lida por voz de IA: nada de abreviação, emoji ou símbolo na narração.

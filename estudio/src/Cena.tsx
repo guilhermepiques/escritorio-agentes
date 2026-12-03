@@ -8,6 +8,8 @@ import { REGISTRO } from './pecas';
 import { SEGURO, clamp, useEntrada } from './util';
 import { projetar } from './palco3d/camera';
 import { PECAS_DE_PONTO, ehSolta, type Px } from './pecas/soltas';
+import { poseCamera2D, projetar2D, transformCamera } from './camera2d';
+import { Cenario } from './cenarios';
 
 type V3 = [number, number, number];
 
@@ -16,7 +18,9 @@ function usePontos(peca: Peca, cena: TCena): Px[] {
   const frame = useCurrentFrame();
   const { fps, width, height } = useVideoConfig();
   const t = frame / fps;
-  const tela = (pt: [number, number]): Px => ({ x: pt[0] * width, y: pt[1] * height, visivel: true });
+  // com câmera 2D, o "ponto" é um lugar do mundo e acompanha a câmera (a não ser com "fixo": true)
+  const pose = cena.camera2d && !peca.fixo ? poseCamera2D(cena.camera2d, t) : null;
+  const tela = (pt: [number, number]): Px => (pose ? { ...projetar2D(pose, pt), visivel: true } : { x: pt[0] * width, y: pt[1] * height, visivel: true });
   const tres = (pt: V3): Px => (cena.palco3d ? projetar(cena.palco3d, t, pt, width, height) : { x: 0, y: 0, visivel: false });
   if (peca.ancoras) return (peca.ancoras as V3[]).map(tres);
   if (peca.ancora) return [tres(peca.ancora as V3)];
@@ -41,8 +45,11 @@ const PecaSolta: React.FC<{ peca: Peca; cena: TCena; volumeEfeitos: number }> = 
   }
   const p = pontos[0];
   if (!p) return null;
+  // no mundo da câmera 2D a peça cresce e gira junto com o zoom
+  const pose = cena.camera2d && !peca.fixo && peca.ponto ? poseCamera2D(cena.camera2d, frame / fps) : null;
+  const largura = typeof peca.larguraSolta === 'number' ? peca.larguraSolta : 900;
   return (
-    <div style={{ position: 'absolute', left: p.x, top: p.y, width: 900, marginLeft: -450, transform: 'translateY(-50%)' }}>
+    <div style={{ position: 'absolute', left: p.x, top: p.y, width: largura, marginLeft: -largura / 2, transform: `translateY(-50%)${pose ? ` rotate(${pose.giro}deg) scale(${pose.zoom})` : ''}` }}>
       <PecaAnimada peca={peca} cena={cena} volumeEfeitos={volumeEfeitos} />
     </div>
   );
@@ -102,16 +109,34 @@ export const Cena: React.FC<{
     gap: 44,
   };
 
+  const pose = poseCamera2D(cena.camera2d, frame / fps);
+  let fundo: React.ReactNode;
+  if (cena.palco3d) fundo = <Palco3D palco={cena.palco3d} />;
+  else if (cena.cenario) fundo = <Cenario cenario={cena.cenario} estilo={cena.estilo} pose={pose} inicioGlobal={inicioGlobal} />;
+  else if (cena.camera2d) {
+    // fundo de padrão com câmera: desenhado maior que a tela, andando na metade da velocidade
+    fundo = (
+      <AbsoluteFill style={{ transformOrigin: '0 0', transform: transformCamera(pose, 0.5) }}>
+        <div style={{ position: 'absolute', left: -216, top: -384, width: 1512, height: 2688 }}>
+          <Fundo estilo={cena.estilo} inicioGlobal={inicioGlobal} />
+        </div>
+      </AbsoluteFill>
+    );
+  } else fundo = <Fundo estilo={cena.estilo} inicioGlobal={inicioGlobal} />;
+  const pilha = (
+    <div style={area}>
+      {cena.pecas.map((peca, i) => (ehSolta(peca) ? null : <PecaAnimada key={i} peca={peca} cena={cena} volumeEfeitos={volumes.efeitos} />))}
+    </div>
+  );
+
   const em = cena.narracao?.em ?? 0;
   const palavras = (cena.narracao?.palavras ?? []).map((w) => ({ ...w, inicio: w.inicio + em, fim: w.fim + em }));
 
   return (
     <AbsoluteFill style={{ overflow: 'hidden' }}>
       <AbsoluteFill style={transicao}>
-        {cena.palco3d ? <Palco3D palco={cena.palco3d} /> : <Fundo estilo={cena.estilo} inicioGlobal={inicioGlobal} />}
-        <div style={area}>
-          {cena.pecas.map((peca, i) => (ehSolta(peca) ? null : <PecaAnimada key={i} peca={peca} cena={cena} volumeEfeitos={volumes.efeitos} />))}
-        </div>
+        {fundo}
+        {cena.camera2d?.pecas ? <AbsoluteFill style={{ transformOrigin: '0 0', transform: transformCamera(pose) }}>{pilha}</AbsoluteFill> : pilha}
         {cena.pecas.map((peca, i) => (ehSolta(peca) ? <PecaSolta key={i} peca={peca} cena={cena} volumeEfeitos={volumes.efeitos} /> : null))}
         <Legenda config={legenda} estilo={cena.estilo} palavras={palavras} texto={textoNarracao} />
       </AbsoluteFill>

@@ -113,8 +113,24 @@ export type Palco3D = {
   objetos?: Objeto3D[];
 };
 
+/** Um ponto-chave da câmera 2D. x e y: o centro do quadro no mundo (0,5 = centro da tela padrão). */
+export type PontoCamera2D = { em: number; x?: number; y?: number; zoom?: number; giro?: number; suave?: string; corte?: boolean };
+
+export type Camera2D = {
+  pontos: PontoCamera2D[];
+  tremor?: { de: number; ate: number; forca?: number } | Array<{ de: number; ate: number; forca?: number }>;
+  deriva?: number; // respiro leve da câmera (padrão 1; 0 = parada entre os pontos)
+  pecas?: boolean; // a pilha de peças do meio também anda com a câmera (padrão: fica fixa e legível)
+};
+
+/** Cenário ilustrado (src/cenarios/): camadas em SVG com parallax. */
+export type Cenario2D = { nome: string; hora?: 'dia' | 'por-do-sol' | 'noite'; escurecer?: number; [campo: string]: unknown };
+
 export type Cena = {
   palco3d?: Palco3D;
+  cenario?: Cenario2D; // cenário ilustrado no lugar do fundo (src/cenarios/)
+  camera2d?: Camera2D; // câmera 2D: zoom, pan e giro sobre o cenário
+  legenda?: false | Partial<Legenda>; // false desliga a legenda só nesta cena
   inicio: number;
   duracao: number;
   entrada: string; // ver TRANSICOES em Video.tsx e ENTRADAS em render.mjs

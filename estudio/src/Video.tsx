@@ -51,7 +51,7 @@ export const Video: React.FC<PropsVideo & { textos?: string[] }> = ({ cenas, leg
     }
     itens.push(
       <TransitionSeries.Sequence key={`c${i}`} durationInFrames={quadros}>
-        <Cena cena={cena} legenda={legenda} volumes={volumes} inicioGlobal={de} textoNarracao={textos?.[i] ?? ''} />
+        <Cena cena={cena} legenda={cena.legenda === false ? { ...legenda, modo: 'desligada' } : cena.legenda ? { ...legenda, ...cena.legenda } : legenda} volumes={volumes} inicioGlobal={de} textoNarracao={textos?.[i] ?? ''} />
       </TransitionSeries.Sequence>,
     );
   });

@@ -38,6 +38,7 @@ function mesclar(base, extra) {
 
 const ATALHOS = JSON.parse(readFileSync(join(ESTUDIO, 'src/estilos/atalhos.json'), 'utf8'));
 const MODELOS = [...readFileSync(join(ESTUDIO, 'src/palco3d/modelos.tsx'), 'utf8').matchAll(/^\s+'([a-z0-9-]+)':\s*\w+,\s*$/gm)].map((m) => m[1]);
+const CENARIOS = [...readFileSync(join(ESTUDIO, 'src/cenarios/index.tsx'), 'utf8').matchAll(/^\s+'([a-z0-9-]+)':\s*\w+,\s*$/gm)].map((m) => m[1]);
 const PECAS = [...readFileSync(join(ESTUDIO, 'src/pecas/index.ts'), 'utf8').matchAll(/^\s+'([a-z0-9-]+)':\s*\w+,\s*$/gm)].map((m) => m[1]);
 const FONTES = [...readFileSync(join(ESTUDIO, 'src/estilos/fontes.ts'), 'utf8').matchAll(/^\s+(?:'([^']+)'|(\w+)):\s*\[/gm)].map((m) => m[1] ?? m[2]);
 const SONS = readdirSync(join(ESTUDIO, 'public/sons')).filter((f) => f.endsWith('.wav')).map((f) => f.slice(0, -4));
@@ -239,7 +240,88 @@ function resolverPeca(peca, ctx, onde) {
     for (const campo of ['cinzaEm', 'forteEm']) if (r.lado[campo] !== undefined) r.lado[campo] = arred(resolverTempo(r.lado[campo], ctx, `${onde}, lado.${campo}`));
   }
   if (Array.isArray(r.tempos)) r.tempos = r.tempos.map((t, i) => arred(resolverTempo(t, ctx, `${onde}, tempos[${i}]`)));
+  // dentro de listas e objetos (itens[].riscarEm, mensagens[].em, torres[].em...): "em" e "...Em" também aceitam "palavra:X"
+  for (const [campo, v] of Object.entries(r)) {
+    if (campo === 'lado' || campo === 'tempos' || !(Array.isArray(v) || ehObjeto(v))) continue;
+    r[campo] = temposAninhados(v, ctx, `${onde}, ${campo}`);
+  }
   return r;
+}
+
+/** Resolve as chaves "em" e terminadas em "Em" em qualquer nível. Anota o maior tempo em `ctx.ultimoAninhado`. */
+function temposAninhados(v, ctx, caminho) {
+  if (Array.isArray(v)) return v.map((item, k) => temposAninhados(item, ctx, `${caminho}[${k}]`));
+  if (!ehObjeto(v)) return v;
+  const novo = {};
+  for (const [k, val] of Object.entries(v)) {
+    if ((k === 'em' || /Em$/.test(k)) && (typeof val === 'string' || typeof val === 'number')) {
+      novo[k] = arred(resolverTempo(val, ctx, `${caminho}.${k}`));
+      ctx.ultimoAninhado = Math.max(ctx.ultimoAninhado ?? 0, novo[k]);
+    } else novo[k] = temposAninhados(val, ctx, `${caminho}.${k}`);
+  }
+  return novo;
+}
+
+// ---------- câmera 2D e cenário ilustrado ----------
+
+/** Movimentos prontos da câmera 2D ("mov"): pontos de `de` até `ate`, com força 1 = o padrão. */
+const MOVS2D = {
+  empurrao: (f) => [{ zoom: 1 }, { zoom: 1 + 0.25 * f, suave: 'rapido' }],
+  recuo: (f) => [{ zoom: 1 + 0.3 * f }, { zoom: 1, suave: 'rapido' }],
+  'pan-direita': (f) => [{ x: 0.5 - 0.1 * f, zoom: 1.15 }, { x: 0.5 + 0.1 * f, zoom: 1.15, suave: 'suave' }],
+  'pan-esquerda': (f) => [{ x: 0.5 + 0.1 * f, zoom: 1.15 }, { x: 0.5 - 0.1 * f, zoom: 1.15, suave: 'suave' }],
+  subir: (f) => [{ y: 0.5 + 0.08 * f, zoom: 1.15 }, { y: 0.5 - 0.08 * f, zoom: 1.15, suave: 'suave' }],
+  descer: (f) => [{ y: 0.5 - 0.08 * f, zoom: 1.15 }, { y: 0.5 + 0.08 * f, zoom: 1.15, suave: 'suave' }],
+  giro: (f) => [{ giro: -3 * f, zoom: 1.12 }, { giro: 3 * f, zoom: 1.12, suave: 'suave' }],
+  mergulho: (f) => [{ zoom: 0.8, y: 0.45 }, { zoom: 1 + 0.4 * f, y: 0.5, suave: 'rapido' }],
+};
+
+/** Confere a camera2d e troca os tempos por segundos. Devolve [camera, até quando precisa]. */
+function resolverCamera2D(cam, ctx, onde, fimPadrao) {
+  if (typeof cam === 'string') cam = { mov: cam };
+  if (Array.isArray(cam)) cam = { pontos: cam };
+  if (!ehObjeto(cam)) falhar(`${onde}: "camera2d" é uma lista de pontos ({ em, zoom, x, y, giro }), um movimento pronto (${Object.keys(MOVS2D).join(', ')}) ou { pontos, mov, tremor, deriva, pecas }`);
+  let precisa = 0;
+  const tempo = (v, o) => {
+    const s = arred(resolverTempo(v, ctx, o));
+    precisa = Math.max(precisa, s);
+    return s;
+  };
+  const pontos = (cam.pontos ?? []).map((k, i) => {
+    const o = `${onde}, camera2d.pontos[${i}]`;
+    if (!ehObjeto(k)) falhar(`${o}: cada ponto é { em, zoom, x, y, giro, suave, corte }`);
+    for (const c of ['zoom', 'x', 'y', 'giro']) if (k[c] !== undefined && typeof k[c] !== 'number') falhar(`${o}: "${c}" precisa ser um número`);
+    if (k.zoom !== undefined && (k.zoom < 0.7 || k.zoom > 4)) falhar(`${o}: zoom ${k.zoom} fora do limite (0.7 a 4; abaixo de 0.7 aparece a borda do cenário)`);
+    return { ...k, em: tempo(k.em ?? 0, `${o}, em`) };
+  });
+  if (cam.mov !== undefined) {
+    const fazer = MOVS2D[cam.mov];
+    if (!fazer) falhar(`${onde}: movimento de câmera "${cam.mov}" não existe. Opções: ${Object.keys(MOVS2D).join(', ')}`);
+    const de = tempo(cam.de ?? 0, `${onde}, camera2d.de`);
+    const ate = cam.ate !== undefined ? tempo(cam.ate, `${onde}, camera2d.ate`) : Math.max(de + 0.5, fimPadrao);
+    const [a, b] = fazer(cam.forca ?? 1);
+    pontos.push({ ...a, em: de }, { ...b, em: arred(ate) });
+  }
+  if (!pontos.length) falhar(`${onde}: a camera2d precisa de "pontos" ou de um "mov"`);
+  const r = { pontos: pontos.sort((a, b) => a.em - b.em) };
+  if (cam.tremor) {
+    const um = (tr, k) => ({ forca: tr.forca, de: tempo(tr.de ?? 0, `${onde}, camera2d.tremor${k}.de`), ate: tempo(tr.ate ?? 0, `${onde}, camera2d.tremor${k}.ate`) });
+    r.tremor = Array.isArray(cam.tremor) ? cam.tremor.map((tr, k) => um(tr, `[${k}]`)) : um(cam.tremor, '');
+  }
+  if (cam.deriva !== undefined) r.deriva = cam.deriva;
+  if (cam.pecas !== undefined) r.pecas = !!cam.pecas;
+  return [r, precisa];
+}
+
+const HORAS2D = ['dia', 'por-do-sol', 'noite'];
+function resolverCenario(cen, ctx, onde) {
+  if (typeof cen === 'string') cen = { nome: cen };
+  if (!ehObjeto(cen)) falhar(`${onde}: "cenario" é o nome (${CENARIOS.join(', ')}) ou { nome, hora, ... }`);
+  if (!CENARIOS.includes(cen.nome)) falhar(`${onde}: cenário "${cen.nome}" não existe. Opções: ${CENARIOS.join(', ')}`);
+  if (cen.hora !== undefined && !HORAS2D.includes(cen.hora)) falhar(`${onde}: hora "${cen.hora}" não existe. Opções: ${HORAS2D.join(', ')}`);
+  const c2 = { ...ctx, ultimoAninhado: 0 };
+  const r = temposAninhados(cen, c2, `${onde}, cenario`);
+  return [r, c2.ultimoAninhado];
 }
 
 // ---------- palco 3D ----------
@@ -451,7 +533,25 @@ function montar(video, pastaPublica, pastaCache) {
       if (q.tipo === 'numero') precisa = Math.max(precisa, (q.comecaEm ?? q.entraEm ?? 0) + (q.duracaoContagem ?? 1.2) + 0.5);
       if (q.tempos?.length) precisa = Math.max(precisa, Math.max(...q.tempos) + 0.8);
       if (q.entraEm !== undefined) precisa = Math.max(precisa, q.entraEm + 0.6);
+      // peças novas do 2D: a cena dura até a animação delas terminar
+      const ent = q.entraEm ?? 0;
+      if (q.tipo === 'velocimetro') precisa = Math.max(precisa, (q.comecaEm ?? ent) + (q.duracaoSubida ?? 1.4) + 0.5);
+      if (q.tipo === 'neon') precisa = Math.max(precisa, (q.acendeEm ?? ent) + 0.8, (q.escolhaEm ?? 0) + 1);
+      if (q.tipo === 'torres' && Array.isArray(q.torres))
+        q.torres.forEach((x, k) => (precisa = Math.max(precisa, (x.em ?? ent + 0.2 + k * (q.intervalo ?? 0.5)) + (q.duracaoSubida ?? 1.2) + 0.5)));
+      if (q.tipo === 'balao' && Array.isArray(q.mensagens))
+        q.mensagens.forEach((m, k) => (precisa = Math.max(precisa, (m.em ?? ent + (q.digitando ?? 0.8) + k * (q.intervalo ?? 1.4)) + 0.6)));
+      if (q.tipo === 'placar-faixas' && Array.isArray(q.faixas) && !q.tempos) precisa = Math.max(precisa, ent + 0.2 + (q.faixas.length - 1) * (q.intervalo ?? 0.7) + 0.6);
+      if (q.tipo === 'placa') precisa = Math.max(precisa, ent + 0.9);
+      if (q.tipo === 'mapa') {
+        const d0 = q.desenharEm ?? ent;
+        precisa = Math.max(precisa, d0 + 1.6);
+        (q.locais ?? []).forEach((l, k) => (precisa = Math.max(precisa, (l.em ?? d0 + 1.4 + k * 0.35) + 0.6)));
+        if (q.rota) precisa = Math.max(precisa, (q.rota.em ?? d0 + 1.5) + (q.rota.duracao ?? 1.6) + 0.3);
+      }
+      if (q.tipo === 'placa' && q.correta !== undefined && q.revelarEm === undefined) falhar(`${onde}, peça ${j + 1} (placa): com "correta", diga também "revelarEm"`);
     });
+    if (ctx.ultimoAninhado) precisa = Math.max(precisa, ctx.ultimoAninhado + 0.6);
 
     // peças soltas (presas a um ponto da tela ou a uma âncora 3D)
     pecas.forEach((q, j) => {
@@ -472,6 +572,24 @@ function montar(video, pastaPublica, pastaCache) {
       }
     });
 
+    // cenário ilustrado (o do vídeo vale para toda cena sem palco3d; "cenario": false desliga na cena)
+    let cenario;
+    const cenPedido = c.cenario !== undefined ? c.cenario : c.palco3d === undefined ? video.cenario : undefined;
+    if (cenPedido) {
+      if (c.palco3d !== undefined) falhar(`${onde}: escolha "palco3d" ou "cenario", não os dois`);
+      const [cn, ate] = resolverCenario(cenPedido, ctx, onde);
+      cenario = cn;
+      if (ate) precisa = Math.max(precisa, ate + 0.4);
+    }
+    let camera2d;
+    if (c.camera2d !== undefined) {
+      if (c.palco3d !== undefined) falhar(`${onde}: "camera2d" não vale em cena com palco3d (lá a câmera é a "camera" do palco)`);
+      const fimPadrao = ctx.fimNarracao ?? c.duracao ?? 3;
+      const [cm, ate] = resolverCamera2D(c.camera2d, ctx, onde, fimPadrao);
+      camera2d = cm;
+      precisa = Math.max(precisa, ate);
+    }
+
     let palco3d;
     if (c.palco3d !== undefined) {
       const [p3, ate] = resolverPalco(c.palco3d, ctx, `${onde}, palco3d`);
@@ -491,7 +609,18 @@ function montar(video, pastaPublica, pastaCache) {
     const duracao = Math.max(c.duracao ?? 0, pelaFala, precisa, SOBREPOSICAO * 2);
     if (!duracao) falhar(`${onde}: sem narração e sem "duracao". Diga quanto tempo a cena fica na tela.`);
 
-    cenas.push({ inicio: arred(inicio), duracao: arred(duracao), entrada, estilo, pecas, narracao, efeitos, palco3d });
+    // legenda só desta cena: false desliga (pergunta grande, relógio, final); um objeto muda campos (ex.: posicao)
+    let legendaCena;
+    if (c.legenda !== undefined) {
+      if (c.legenda === false) legendaCena = false;
+      else if (ehObjeto(c.legenda)) {
+        if (c.legenda.modo !== undefined && !['karaoke', 'palavra', 'frase', 'editorial', 'desligada'].includes(c.legenda.modo)) falhar(`${onde}, legenda: modo "${c.legenda.modo}" não existe`);
+        if (c.legenda.fonte !== undefined && !FONTES.includes(c.legenda.fonte)) falhar(`${onde}, legenda: fonte "${c.legenda.fonte}" não existe`);
+        legendaCena = c.legenda;
+      } else falhar(`${onde}: "legenda" na cena é false (desliga) ou um objeto com o que muda (ex.: { "posicao": "cima" })`);
+    }
+
+    cenas.push({ inicio: arred(inicio), duracao: arred(duracao), entrada, estilo, pecas, narracao, efeitos, palco3d, ...(cenario ? { cenario } : {}), ...(camera2d ? { camera2d } : {}), ...(legendaCena !== undefined ? { legenda: legendaCena } : {}) });
     inicio += duracao;
   });
 
