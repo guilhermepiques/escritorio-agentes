@@ -90,7 +90,10 @@ export function lerPost(texto) {
     if (i < 0) return { titulo: s.titulo, itens: s.linhas.filter(item).map(limpar) };
     const resto = s.linhas.slice(i + 1);
     const fim = resto.findIndex(item);
-    const bloco = fim < 0 ? resto : resto.slice(0, fim);
+    const ateItens = fim < 0 ? resto : resto.slice(0, fim);
+    // a legenda alternativa (e tudo dela até os itens) fica de fora: o dono só usa a principal
+    const alt = ateItens.findIndex((l) => /^\*\*Legenda alternativa/i.test(l.trim()));
+    const bloco = alt < 0 ? ateItens : ateItens.slice(0, alt);
     const ehTag = (l) => /^\s*#[^\s#]/.test(l);
     return {
       titulo: s.titulo,
@@ -351,13 +354,10 @@ export class Paineis {
     const legendas = secoes.filter((s) => 'legenda' in s);
     if (!legendas.length) { caixa.innerHTML = `<pre class="texto">${esc(texto)}</pre><button class="acao" data-copiar-tudo>Copiar tudo</button>`; this.textoCru = texto; return; }
     this.copias = [];
-    caixa.innerHTML = secoes.map((s) => {
+    // o checklist de postagem não aparece: o dono nunca usava
+    caixa.innerHTML = secoes.filter((s) => !/checklist/i.test(s.titulo)).map((s) => {
       if (!('legenda' in s)) {
-        const marcavel = /checklist/i.test(s.titulo);
-        return `<div class="secao"><h5>${esc(s.titulo)}</h5><ul class="itens">${s.itens.map((i) => {
-          const sem = i.replace(/^\[[ xX]\]\s*/, '');
-          return marcavel ? `<li><label><input type="checkbox"> ${negrito(sem)}</label></li>` : `<li>${negrito(sem)}</li>`;
-        }).join('')}</ul></div>`;
+        return `<div class="secao"><h5>${esc(s.titulo)}</h5><ul class="itens">${s.itens.map((i) => `<li>${negrito(i.replace(/^\[[ xX]\]\s*/, ''))}</li>`).join('')}</ul></div>`;
       }
       const n = this.copias.push([s.legenda, s.tags].filter(Boolean).join('\n\n')) - 1;
       return `<div class="secao"><h5>${esc(s.titulo)}</h5>

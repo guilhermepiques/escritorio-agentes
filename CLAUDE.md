@@ -21,7 +21,7 @@ Para trabalhar, o dono digita **`/turno-crescimento`** (vídeos de IA) ou **`/tu
 |---|---|---|
 | `cacadora-virais` | Carla | 5 pautas do dia → `crescimento/pautas/AAAA-MM-DD.md` (o dono escolhe 3) |
 | `roteirista-virais` | Roberto | roteiro (gancho, cenas, texto na tela, narração) → `crescimento/videos/<id>/roteiro.md` |
-| `social-virais` | Samanta | legenda, hashtags, horário e checklist → `post.md` |
+| `social-virais` | Samanta | legenda, hashtags, horário e lembretes → `post.md` |
 | `revisora-virais` | Renata | fatos, originalidade, regras de IA, qualidade → `revisao.md` |
 | `editor-virais` | Edu | vídeo 1080x1920 com narração e legenda → `video.mp4`; nos cortes, monta e renderiza o corte |
 | `fontes-cortes` | Fernanda | cadastra podcast novo e as regras de cortes dele → `cortes/fontes.md` (só quando entra fonte nova) |

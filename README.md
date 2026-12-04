@@ -15,7 +15,7 @@ Os agentes fazem **3 vídeos virais por dia** em motion (quiz, curiosidade, o fo
 | Gerson (`gerente`) | coordena o turno e para nas aprovações | o turno `/turno-crescimento` |
 | Carla (`cacadora-virais`) | descobre os formatos que estão viralizando | 5 pautas do dia |
 | Roberto (`roteirista-virais`) | escreve a nossa versão da pauta e dirige o vídeo | `roteiro.md` |
-| Samanta (`social-virais`) | legenda, hashtags, horário e checklist | `post.md` |
+| Samanta (`social-virais`) | legenda, hashtags, horário e lembretes | `post.md` |
 | Renata (`revisora-virais`) | confere fatos, originalidade e regras das plataformas | `revisao.md` |
 | Edu (`editor-virais`) | opera o estúdio e gera o vídeo | `video.mp4` 1080x1920 |
 

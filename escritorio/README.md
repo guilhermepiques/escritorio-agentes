@@ -37,7 +37,7 @@ O dia e a noite seguem o relógio do PC: janelas, céu da cidade e luzes acesas 
 | Botão | O que mostra |
 |---|---|
 | **Falta você** | o que está esperando você: quem travou, quem espera sua resposta, pautas do dia para escolher, roteiros para aprovar e vídeos para postar. O número aparece no botão e no título da aba |
-| **Vídeos** | os vídeos por dia, com a etapa de cada um (`rascunho → revisado/ajustar → aprovado → pronto → postado`). Abrir um vídeo mostra o `video.mp4` para assistir ou baixar, a capa (`capa.jpg`, nos cortes) para baixar, a legenda e as hashtags com botão **copiar**, o checklist, os botões **Postei no TikTok** e **Postei no Instagram** (com desfazer), o roteiro e a revisão. Com as duas redes marcadas, o vídeo vira `postado` e sai de "Falta você"; com uma só, aparece "Falta postar no …" |
+| **Vídeos** | os vídeos por dia, com a etapa de cada um (`rascunho → revisado/ajustar → aprovado → pronto → postado`). Abrir um vídeo mostra o `video.mp4` para assistir ou baixar, a capa (`capa.jpg`, nos cortes) para baixar, a legenda principal e as hashtags com botão **copiar** (a legenda alternativa e o checklist do `post.md` não aparecem), os botões **Postei no TikTok** e **Postei no Instagram** (com desfazer), o roteiro e a revisão. Com as duas redes marcadas, o vídeo vira `postado` e sai de "Falta você"; com uma só, aparece "Falta postar no …" |
 | **Mural** | os últimos eventos dos agentes. O número azul indica quantos são novos |
 | **Sino** | liga ou desliga o som do aviso. Começa desligado, porque o navegador só toca som depois de um clique |
 

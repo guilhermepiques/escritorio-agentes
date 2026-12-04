@@ -159,6 +159,13 @@ As regras das plataformas, com fontes, estão em [`pesquisa/regras-plataformas.m
 - **No PC** a barra de botões fica no alto à direita e o painel abre na lateral, abaixo dela. **No celular em pé** a barra fica embaixo e o painel sobe de baixo.
 - **Fica para a v3:** ao dar zoom, mudar um pouco a perspectiva, como nos jogos de RPG, para deixar de ser 100% 2D. O dono acha que é difícil e deixou para depois.
 
+### Escritório visual v3 (decidido em 04/12/2026, sessão do escritório)
+
+- **Pacote para postar mais enxuto (pedido do dono):** o painel do vídeo deixa de mostrar o **checklist na hora de postar** e a **legenda alternativa**. O dono nunca usava nenhum dos dois. Agora **Copiar legenda + hashtags** copia só a legenda principal e as hashtags dela, prontas para colar de uma vez. Antes, a alternativa entrava junto na cópia.
+- **A Samanta também parou de escrever as duas partes:** se o dono não lê, ela não gasta cota escrevendo. O `post.md` agora tem uma legenda por rede e nada de checklist no fim. O lembrete do rótulo de IA, que é obrigatório (regra de ouro 4) e que a Renata confere, passou a ser um item `- Rótulo:` na lista de cada rede, que aparece na página logo abaixo do botão de copiar. Nos cortes, a voz é real e esse item não entra.
+- Os `post.md` antigos ainda trazem as duas partes. Por isso a página continua escondendo o que vem depois de `**Legenda alternativa:**` (até os itens) e qualquer seção com "checklist" no título.
+- A perspectiva de RPG no zoom continua para depois.
+
 ### Sala de cortes (decidido em 01/12/2026)
 
 - **Por quê:** o dono acha que cortes dão mais view e engajamento e gastam menos tokens que os vídeos de IA. Os sites de cortes prontos não serviram (quso.ai sem plano grátis, Flowjin trava no login, OpusClip grátis com marca d'água). Por isso o cortador é local e de custo zero: yt-dlp + faster-whisper + opencv + ffmpeg + o estúdio.
