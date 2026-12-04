@@ -47,7 +47,8 @@ Antes, veja se dá para resolver **combinando peças que já existem**, como `te
    Abra o `quadros.png` e confira:
    - não há texto cortado;
    - nada passa da zona segura;
-   - a peça fica legível nos dois visuais.
+   - a peça fica legível nos dois visuais;
+   - o `conferencia.txt` (ao lado do `quadros.png`) não acusa a peça encostando em outro texto nem na interface. Se a peça tem texto em SVG ou canvas, confira na folha de movimento, porque a conferência mede melhor texto em HTML.
 
 6. **Documente** no `CATALOGO.md`, na tabela de peças, com: nome, para quê e campos.
 
@@ -55,11 +56,13 @@ Antes, veja se dá para resolver **combinando peças que já existem**, como `te
 
 Quando o roteiro pede um lugar que não está nos cenários (`CATALOGO.md`, "Cenário ilustrado"), como uma rua de cidade, um deserto ou um quarto:
 
-1. **Copie o cenário mais parecido** em `src/cenarios/` (`estrada.tsx` tem perspectiva; `orla.tsx` tem fachadas; `papel.tsx` é de cima).
+1. **Copie o cenário mais parecido** em `src/cenarios/` (`estrada.tsx` tem perspectiva; `orla.tsx` e `rua.tsx` têm fachadas; `quarto.tsx` é interior; `campo.tsx` tem morros; `papel.tsx` é de cima).
 2. **Desenhe em camadas** com `<Camada pose={pose} fator={...}>`: céu com `fator` ~0,1, fundo distante 0,3, o meio 0,7, o plano das peças 1 e o primeiro plano 1,2 a 1,3. O parallax sai daí.
 3. **Coordenadas:** em pixels, a tela padrão vai de 0 a 1080 e de 0 a 1920, mas o desenho tem que cobrir o mundo todo (`MUNDO`, de `../camera2d`), que passa 30% da tela de cada lado, para a câmera poder afastar até zoom 0,7.
 4. **Sempre com movimento** (regra do dono): nuvens, ondas, luzes, carros, folhas balançando. Use o `t` que o cenário recebe (tempo do vídeo, contínuo entre cenas). Nada de `Math.random`: use `aleatorio(n)` de `../util`, que dá sempre o mesmo valor.
 5. **Use as peças de desenho de `comum.tsx`:** `Ceu`, `Sol`, `Nuvens`, `Estrelas`, `Gaivotas`, `Palmeira` e as `PALETAS` de `dia`, `por-do-sol` e `noite`.
+   Gente: `<Figurantes config={...} yPadrao={linha do chão} t={t} hora={hora} />` de `figurantes.tsx` (sem rosto, sempre; copie como a `rua` lê o campo `figurantes`).
+   Camadas de profundidades diferentes andam diferente: faça a de trás passar uns 200 px por baixo da da frente, senão um zoom ou pan forte abre uma fresta.
 6. **Registre** em `src/cenarios/index.tsx` (`'nome': Componente,`, uma por linha; o `render.mjs` lê esta lista) e ponha a hora padrão em `HORA_PADRAO`.
 7. **Teste** nas 3 horas e com zoom 0,7 e 2 (`npm run quadros`): sem borda aparecendo, sem buraco, sem nada piscando.
 8. **Documente** na tabela de cenários do `CATALOGO.md`.

@@ -34,9 +34,11 @@ export function poseCamera2D(cam: Camera2D | undefined, t: number): Pose2D {
   // deriva: a câmera nunca fica parada de todo (respira devagar)
   const d = cam.deriva ?? 1;
   if (d) {
-    x += Math.sin(t * 0.55) * 0.004 * d;
-    y += Math.sin(t * 0.7 + 1) * 0.003 * d;
-    zoom *= 1 + Math.sin(t * 0.45 + 0.5) * 0.008 * d;
+    // no cenário contínuo o respiro conta do começo da primeira cena, para não dar salto na troca
+    const td = t + (cam.derivaDesde ?? 0);
+    x += Math.sin(td * 0.55) * 0.004 * d;
+    y += Math.sin(td * 0.7 + 1) * 0.003 * d;
+    zoom *= 1 + Math.sin(td * 0.45 + 0.5) * 0.008 * d;
   }
   // tremor (impacto): a força some aos poucos
   let dx = 0;

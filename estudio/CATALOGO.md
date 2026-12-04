@@ -100,12 +100,67 @@ Desenho de tela cheia em camadas (SVG), no lugar do `fundo`. Cada camada anda nu
 | `piscina` | pátio de motel de beira de estrada: prédio de dois andares com portas numeradas, placa alta com seta de lâmpadas, piscina com reflexo que se mexe, espreguiçadeiras e palmeiras | `placa` (texto da placa, padrão "MOTEL") |
 | `papel` | mesa de madeira vista de cima com uma folha presa por tachinhas, luz de luminária passeando e poeira no ar. Bom atrás do `mapa`, de `manchete` e de `anotacao` | `folha` (`false` tira a folha, para o `mapa` não ficar com papel duplo), `papel`, `madeira` (cores) |
 | `palco` | palco de programa de auditório: painéis que acendem em onda, moldura de lâmpadas correndo, holofotes varrendo e piso brilhante. Bom para quiz | `cor1`, `cor2` (padrão rosa e ciano) |
+| `rua` | rua de cidade vista da calçada: prédios ao longe, fachadas com lojas, toldos listrados e letreiros, postes, gente andando na calçada e carros nos dois sentidos (rodas girando, faróis à noite). Bom para "na cidade", trânsito, dia a dia | `figurantes` (padrão 5; `false` tira), `carros` (`false` tira), `letreiros` (lista de textos das lojas, padrão CAFÉ, LOJA, PADARIA...) |
+| `quarto` | quarto visto de dentro: janela com o céu da hora (nuvens, sol ou lua), cortinas balançando, quadros, relógio com ponteiro andando, prateleira de livros, cama, escrivaninha com abajur e tela acesa, tapete e planta. De dia entra um facho de luz com poeira; à noite o abajur esquenta. Bom para rotina, sono, "em casa" | `parede`, `cama` (cores), `tela` (`false` apaga a tela) |
+| `campo` | campo aberto: morros, casinha, catavento girando, árvores, plantação em linhas, trilha de terra, cerca e capim com flores balançando na frente; pássaros no céu | `figurantes` (padrão nenhum; um número põe gente na trilha), `catavento` (`false` tira), `plantacao` (`false` tira) |
+| `espaco` | espaço: nebulosas que respiram, estrelas em três profundidades (parallax forte), planeta com anéis, lua, satélite cruzando, estrela cadente e asteroides girando na frente. A `hora` não muda nada | `planeta`, `nebulosa` (cores), `asteroides` (`false` tira) |
 
-- `hora`: `dia`, `por-do-sol` ou `noite` (muda céu, luz, janelas e neon). Padrões: estrada `por-do-sol`, orla `noite`, piscina `dia`, papel `dia`, palco `noite`.
+- `hora`: `dia`, `por-do-sol` ou `noite` (muda céu, luz, janelas e neon). Padrões: estrada `por-do-sol`, orla `noite`, piscina `dia`, papel `dia`, palco `noite`, rua `dia`, quarto `dia`, campo `dia`, espaco `noite`.
 - `escurecer`: de 0 a 0,85. Escurece o cenário por igual para o texto ler melhor (0,2 a 0,35 costuma bastar).
 - **No vídeo inteiro:** `"cenario"` no nível do vídeo vale para toda cena sem `palco3d`; uma cena com `"cenario": false` volta ao `fundo` do estilo.
 - O cenário não leva `cores` do estilo: escolha cores de peça que contrastem (os quadros mostram).
-- Faltou um cenário (rua de cidade, deserto, quarto)? Descreva na direção; o Edu desenha um novo (`COMO-CRIAR-PECA.md`, "Cenário novo").
+- Faltou um cenário (deserto, praia, escola, cozinha)? Descreva na direção; o Edu desenha um novo (`COMO-CRIAR-PECA.md`, "Cenário novo").
+
+#### Figurantes (gente no cenário)
+
+Gente simples em 2D, **sem rosto** (nada de mascote nem cara de canal): cabeça lisa com cabelo, roupa, braços e pernas que andam. Cada um sai com pele, cabelo, roupa e altura diferentes, alguns andando de um lado para o outro e outros parados. À noite viram quase silhuetas; no pôr do sol, ficam mais quentes. Por enquanto existem na `rua` (calçada) e no `campo` (trilha).
+
+```jsonc
+"cenario": { "nome": "rua", "figurantes": 8 }
+"cenario": { "nome": "campo", "figurantes": { "n": 4, "parados": 0.5, "escala": 1.2, "velocidade": 0.7 } }
+```
+
+| Campo | O que é |
+|---|---|
+| `n` | quantas pessoas (padrão 5) |
+| `parados` | fração que fica parada (padrão 0,3) |
+| `escala` | tamanho (1 ≈ 300 px de altura na frente) |
+| `velocidade` | passo (padrão 1) |
+| `y`, `profundidade` | linha do chão e a faixa de profundidade, em px do mundo (já vêm certos em cada cenário) |
+
+Eles ficam no fundo, como parte do lugar: não são personagem do vídeo e nunca falam. Para outro cenário com gente, o Edu importa `Figurantes` de `src/cenarios/figurantes.tsx` (ver `COMO-CRIAR-PECA.md`).
+
+#### Cenário contínuo (automático)
+
+Duas cenas seguidas com o **mesmo** `cenario` (mesmo nome, hora e campos) viram um lugar só: a câmera da segunda começa exatamente onde a primeira parou, o céu, o mar e os carros seguem sem pulo, e só as peças trocam. É o jeito de fazer um vídeo inteiro "num mundo" (com `"cenario"` no nível do vídeo, todas as cenas seguidas continuam).
+
+- A cena seguinte **sem** `camera2d` fica parada onde a câmera parou.
+- Com um **movimento pronto** (`mov`), ele parte de onde a câmera está: `"pan-esquerda"` anda para a esquerda a partir dali, `"empurrao"` aproxima mais (sem passar da borda do cenário).
+- Com **pontos**, a câmera sai de onde estava e chega ao primeiro ponto (se ele era no começo, chega em até 0,6 s, suave). Um primeiro ponto com `"corte": true` corta seco, como pedido.
+- Para não continuar (recomeçar o enquadramento): `"continuarCamera": false` na cena.
+- Use `entrada` `corte` (padrão) ou `dissolver`: o fundo fica e só as peças trocam. Transições que empurram a tela (`empurrar`, `cubo`...) quebram a ilusão.
+
+#### Peças no cenário (`noCenario`)
+
+Uma peça com `"noCenario": true` deixa de "flutuar por cima" e passa a fazer parte do lugar:
+
+- **sombra no chão** embaixo dela (o tamanho segue a peça, inclusive quando entra crescendo) e sombra projetada no corpo;
+- **luz da hora** do cenário: quente no `por-do-sol` (sombra comprida, de lado), mais escura e fria à `noite`, normal de `dia`;
+- **perspectiva**: inclinada uns 6° para trás e virando de leve quando a câmera faz pan, como um objeto de pé no mundo.
+
+Bom para o que existe "de verdade" no lugar: `placa`, `torres`, `balao`, `velocimetro`, um `cartao` de quiz num palco. Texto solto e `etiqueta` ficam melhores sem (flutuando, a sombra no chão não faz sentido).
+
+```jsonc
+{ "tipo": "placa", "linhas": [...], "noCenario": true }
+{ "tipo": "torres", "torres": [...], "noCenario": { "sombra": 0.6, "luz": false, "perspectiva": 3, "chao": 20 } }
+```
+
+| Campo | O que é |
+|---|---|
+| `sombra` | `false` tira; um número muda a força (padrão 1) |
+| `luz` | `false`: a peça não pega a cor da hora (texto 100% fiel) |
+| `perspectiva` | `false` tira; um número = graus de inclinação (padrão 6) |
+| `chao` | px entre o pé da peça e a sombra (padrão 8): aumente se a peça "flutua" acima do chão |
 
 ### Câmera 2D (`camera2d`)
 
@@ -140,6 +195,43 @@ Movimentos prontos (`mov`): `empurrao`, `recuo`, `pan-direita`, `pan-esquerda`, 
 - **O que a câmera move:** o cenário (com parallax) e as peças soltas com `"ponto"` (elas ficam presas ao lugar do mundo e crescem com o zoom, como o `mapa` num mergulho). A pilha do meio fica parada e legível, a não ser com `"pecas": true`. Uma peça solta com `"fixo": true` fica parada na tela.
 - **Peça solta grande:** `"larguraSolta"` (px, padrão 900) muda a caixa da peça solta (ex.: `mapa` de 860 px no mundo).
 - Mesmas regras da "Câmera de Reels" (palco 3D): troque o movimento a cada 1,5 a 3 s, chegue na palavra, não repita o mesmo movimento em duas cenas seguidas.
+
+#### Som da câmera (automático)
+
+A câmera 2D toca som sozinha, sem precisar de `efeitos`:
+
+| Momento | Som | Quando conta |
+|---|---|---|
+| movimento rápido (empurrão, mergulho, recuo, pan ligeiro) | `whoosh` | um movimento grande (zoom de uns 12%, um oitavo da tela de pan) feito depressa, como o `"suave": "rapido"`. Pan lento e respiro não tocam |
+| corte seco (`"corte": true`) | `batida` | na hora do pulo |
+| tremor | `batida` | no começo do tremor (mais forte com `forca` maior) |
+
+- O comando mostra o que tocou: `cena 2: som da câmera → whoosh aos 0,0 s (movimento rápido), batida aos 1,8 s (tremor)`.
+- Se o roteiro já pôs o mesmo som a menos de 0,4 s, a câmera não repete.
+- **Desligar:** `"som": false` na `camera2d` (só a cena) ou `"somCamera": false` no vídeo.
+- **Trocar ou calar um só:** `"som": { "movimento": "arranhao", "corte": false, "tremor": "bong", "volume": 0.7 }` (qualquer som da tabela de efeitos, ou `false`).
+
+#### Motion blur (`desfoque`)
+
+Nos quadros em que a câmera 2D anda rápido (empurrão, mergulho, tremor), a imagem ganha rastro de movimento, como numa câmera de verdade. Fica ligado sozinho em toda cena com `camera2d`; nos quadros parados ou lentos nada muda, e o corte seco continua limpo.
+
+- `"desfoque": "tudo"` (no vídeo ou na cena) também desfoca as transições que andam (`empurrar`, `empurrar-cima`, `virar`, `cubo`; o `soco` é um corte e fica limpo) e as entradas `deslizar`, `subir` e `zoom`. A cena do `"tudo"` é a que entra.
+- `"desfoque": false` desliga.
+- Custo: cada quadro desfocado é desenhado de 4 a 6 vezes. Num vídeo de 40 s com câmera em todas as cenas, o render leva uns 10 a 20% a mais. O palco 3D não desfoca.
+- Os quadros da conferência de texto saem sem desfoque (para medir o texto parado).
+
+### Conferência de texto e folha de movimento (automáticas)
+
+Todo `npm run quadros` e `npm run render` confere sozinho a regra "texto nunca por cima de texto": em 5 momentos de cada cena, mede todo texto das peças e da legenda e avisa quando dois se encostam ou se sobrepõem, ou quando um entra na interface do TikTok/Reels (faixa de cima, de baixo, botões da direita) ou cola na borda. O aviso sai no fim do comando e em `quadros/conferencia.txt`, com a cena, os segundos, as peças e o texto:
+
+```
+cena 9: SOBREPOSTOS — peça 4 (numero) × peça 5 (placar): "99" × "2" (aos 1,7 / 2,3 / 3,1 s da cena)
+cena 2: NA INTERFACE do TikTok/Reels, faixa topo (86 px) — peça 1 (etiqueta): "1/5" (aos 0,6 / 1,8 s da cena)
+```
+
+- **Aviso firme é para corrigir** antes de renderizar (mude `ponto`, `margemTopo`, `tamanho`, `compacta`, a posição da legenda ou tire a peça). O que vai em "De passagem" é texto que estava andando (entrando, saindo, voando): olhe na folha e corrija só se incomodar.
+- **Folha de movimento** (`quadros/folha-1.png`...): uma linha por cena, 5 momentos do começo ao fim. É o jeito rápido de ver se a câmera anda, se as peças entram na hora e se nada fica parado. Quadro com problema tem o título vermelho e uma caixa vermelha (texto com texto) ou laranja (interface).
+- **Prévia leve:** `npm run render -- <pasta> --previa` faz um mp4 de 360x640 com som (`video-previa.mp4`), para ver o ritmo antes do render final.
 
 ### Legenda por cena
 
@@ -253,6 +345,7 @@ Sem direitos autorais: os da primeira tabela foram gerados no próprio código, 
 | `tambor` | rufar antes de revelar |
 | `suspense` | gancho misterioso (pulso grave, 2 s) |
 | `brilho` | número grande, conquista |
+| `batida` | impacto grave: corte seco, tremor, revelação forte (a câmera 2D já toca sozinha) |
 
 **Sons do Kenney:** gravados, mais "de verdade" que os sintetizados.
 

@@ -10,9 +10,18 @@
       "camera2d": { "mov": "empurrao", "forca": 0.8 },
       "pausaDepois": 0.6,
       "pecas": [
-        { "tipo": "placa", "titulo": "Saída 3", "linhas": [{ "texto": "Vice Beach", "seta": "direita", "detalhe": "12 km" }, { "texto": "Porto Velho", "seta": "esquerda", "detalhe": "40 km" }], "correta": 0, "revelarEm": "palavra:cidade" }
+        { "tipo": "placa", "titulo": "Saída 3", "linhas": [{ "texto": "Vice Beach", "seta": "direita", "detalhe": "12 km" }, { "texto": "Porto Velho", "seta": "esquerda", "detalhe": "40 km" }], "correta": 0, "revelarEm": "palavra:cidade", "noCenario": true }
       ],
       "efeitos": [{ "som": "acerto", "em": "palavra:cidade" }]
+    },
+    {
+      "narracao": "Mais doze quilômetros pela orla e você chegou.",
+      "cenario": { "nome": "estrada", "hora": "por-do-sol" },
+      "camera2d": { "mov": "pan-esquerda", "forca": 0.6 },
+      "pausaDepois": 0.6,
+      "pecas": [
+        { "tipo": "etiqueta", "texto": "12 km até Vice Beach", "noCenario": true }
+      ]
     },
     {
       "narracao": "Real ou inventado? A resposta é inventado.",
@@ -47,6 +56,8 @@
     {
       "narracao": "Aí chegou a mensagem do motel.",
       "cenario": { "nome": "piscina", "hora": "por-do-sol" },
+      "entrada": "empurrar",
+      "desfoque": "tudo",
       "camera2d": "pan-direita",
       "pausaDepois": 0.6,
       "pecas": [
@@ -71,6 +82,34 @@
         { "tipo": "velocimetro", "valor": 100, "max": 120, "unidade": "de hype", "rotulo": "HYPE", "tamanho": 420, "comecaEm": "palavra:hype" },
         { "tipo": "lista", "compacta": true, "tamanho": 56, "numerada": false, "destacarAtual": false, "itens": [{ "texto": "2025", "emoji": "❓", "riscarEm": "palavra:não", "trocaEm": "palavra:não", "emojiDepois": "❌" }, { "texto": "2026", "emoji": "❓", "trocaEm": "palavra:sim", "emojiDepois": "✅" }], "tempos": ["palavra:data", "palavra:data+0.3"] }
       ]
+    },
+    {
+      "narracao": "Na cidade, a rua nunca para.",
+      "cenario": { "nome": "rua", "hora": "noite", "figurantes": 6 },
+      "camera2d": { "mov": "empurrao", "forca": 0.6 },
+      "pausaDepois": 0.6,
+      "pecas": [{ "tipo": "etiqueta", "texto": "Rua de cidade" }]
+    },
+    {
+      "narracao": "No quarto, o sol se põe na janela.",
+      "cenario": { "nome": "quarto", "hora": "por-do-sol" },
+      "camera2d": { "pontos": [{ "em": 0, "zoom": 1.1, "x": 0.45 }, { "em": "palavra:janela", "zoom": 1.5, "x": 0.15, "y": 0.12, "suave": "rapido" }] },
+      "pausaDepois": 0.8,
+      "pecas": [{ "tipo": "etiqueta", "texto": "Quarto" }]
+    },
+    {
+      "narracao": "No campo, o vento não para.",
+      "cenario": { "nome": "campo", "hora": "dia", "figurantes": 3 },
+      "camera2d": "pan-direita",
+      "pausaDepois": 0.6,
+      "pecas": [{ "tipo": "placa", "titulo": "Fazenda", "linhas": [{ "texto": "Sítio Boa Vista", "seta": "direita", "detalhe": "2 km" }], "noCenario": true }]
+    },
+    {
+      "narracao": "E lá no espaço, tudo gira devagar.",
+      "cenario": { "nome": "espaco" },
+      "camera2d": { "mov": "recuo", "forca": 0.8 },
+      "pausaDepois": 0.6,
+      "pecas": [{ "tipo": "etiqueta", "texto": "Espaço" }]
     },
     {
       "narracao": "Quantas você acertou? Veja a sua faixa.",

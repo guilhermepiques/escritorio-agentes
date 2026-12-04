@@ -121,6 +121,7 @@ export type Camera2D = {
   tremor?: { de: number; ate: number; forca?: number } | Array<{ de: number; ate: number; forca?: number }>;
   deriva?: number; // respiro leve da câmera (padrão 1; 0 = parada entre os pontos)
   pecas?: boolean; // a pilha de peças do meio também anda com a câmera (padrão: fica fixa e legível)
+  derivaDesde?: number; // s somados ao tempo do respiro (cenário contínuo: o respiro segue de uma cena para a outra)
 };
 
 /** Cenário ilustrado (src/cenarios/): camadas em SVG com parallax. */
@@ -130,6 +131,7 @@ export type Cena = {
   palco3d?: Palco3D;
   cenario?: Cenario2D; // cenário ilustrado no lugar do fundo (src/cenarios/)
   camera2d?: Camera2D; // câmera 2D: zoom, pan e giro sobre o cenário
+  desfoque?: false | 'tudo'; // motion blur: sem o campo, só nos movimentos rápidos da câmera 2D
   legenda?: false | Partial<Legenda>; // false desliga a legenda só nesta cena
   inicio: number;
   duracao: number;

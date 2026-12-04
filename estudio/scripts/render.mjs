@@ -4,6 +4,8 @@
 //   npm run quadros -- <pasta-do-video | arquivo.json>   → só as imagens paradas (rápido)
 //
 // Opções: --saida <arquivo.mp4>   --sem-cache (gera as vozes de novo)
+//         --previa (em vez do vídeo final, uma prévia leve de 360x640 para ver o movimento)
+//         --sem-conferencia (pula a conferência de texto e a folha de movimento)
 // Formato do video.json: README.md. Cardápio de peças, estilos e vozes: CATALOGO.md.
 
 import { bundle } from '@remotion/bundler';
@@ -85,6 +87,8 @@ const soQuadros = args.includes('--quadros');
 // --fim 0.95: em que ponto de cada cena tirar o quadro de conferência (padrão 0,8 = perto do fim)
 const FRACAO_QUADRO = args.includes('--fim') ? parseFloat(args[args.indexOf('--fim') + 1]) || 0.8 : 0.8;
 const semCache = args.includes('--sem-cache');
+const previa = args.includes('--previa');
+const semConferencia = args.includes('--sem-conferencia');
 const iSaida = args.indexOf('--saida');
 const saidaPedida = iSaida >= 0 ? args[iSaida + 1] : undefined;
 const entradaArg = args.find((a, i) => !a.startsWith('--') && (iSaida < 0 || i !== iSaida + 1) && (!args.includes('--fim') || i !== args.indexOf('--fim') + 1));
@@ -106,6 +110,7 @@ if (!existsSync(arquivoJson)) {
 const ehVideoJson = basename(arquivoJson) === 'video.json';
 const nome = ehVideoJson ? basename(dirname(arquivoJson)) : basename(arquivoJson, '.json');
 const saidaMp4 = saidaPedida ? resolve(base, saidaPedida) : ehVideoJson ? join(dirname(arquivoJson), 'video.mp4') : join(ESTUDIO, 'saida', `${nome}.mp4`);
+const saidaPrevia = saidaMp4.replace(/\.mp4$/i, '') + '-previa.mp4';
 const pastaQuadros = ehVideoJson && !saidaPedida ? join(dirname(arquivoJson), 'quadros') : join(dirname(saidaMp4), `${basename(saidaMp4, '.mp4')}-quadros`);
 
 // ---------- estilo ----------
@@ -277,7 +282,7 @@ const MOVS2D = {
 };
 
 /** Confere a camera2d e troca os tempos por segundos. Devolve [camera, até quando precisa]. */
-function resolverCamera2D(cam, ctx, onde, fimPadrao) {
+function resolverCamera2D(cam, ctx, onde, fimPadrao, poseInicial) {
   if (typeof cam === 'string') cam = { mov: cam };
   if (Array.isArray(cam)) cam = { pontos: cam };
   if (!ehObjeto(cam)) falhar(`${onde}: "camera2d" é uma lista de pontos ({ em, zoom, x, y, giro }), um movimento pronto (${Object.keys(MOVS2D).join(', ')}) ou { pontos, mov, tremor, deriva, pecas }`);
@@ -299,9 +304,20 @@ function resolverCamera2D(cam, ctx, onde, fimPadrao) {
     if (!fazer) falhar(`${onde}: movimento de câmera "${cam.mov}" não existe. Opções: ${Object.keys(MOVS2D).join(', ')}`);
     const de = tempo(cam.de ?? 0, `${onde}, camera2d.de`);
     const ate = cam.ate !== undefined ? tempo(cam.ate, `${onde}, camera2d.ate`) : Math.max(de + 0.5, fimPadrao);
-    const [a, b] = fazer(cam.forca ?? 1);
+    let [a, b] = fazer(cam.forca ?? 1);
+    // cenário contínuo: o movimento pronto parte de onde a câmera está (mesmo zoom/pan relativo)
+    if (poseInicial) [a, b] = movRelativo(a, b, poseInicial);
     pontos.push({ ...a, em: de }, { ...b, em: arred(ate) });
+  } else if (poseInicial && pontos.length) {
+    // pontos próprios: a câmera sai de onde parou e chega ao primeiro ponto (em até 0,6 s, se ele era no começo)
+    const primeiro = pontos.reduce((m, k) => (k.em < m.em ? k : m));
+    if (!primeiro.corte && primeiro.em < 0.05) {
+      const seguinte = Math.min(...pontos.filter((k) => k !== primeiro).map((k) => k.em), Infinity);
+      primeiro.em = arred(Math.min(0.6, seguinte / 2));
+      primeiro.suave ??= 'suave';
+    }
   }
+  if (poseInicial && pontos.length) pontos.unshift({ em: 0, ...poseInicial });
   if (!pontos.length) falhar(`${onde}: a camera2d precisa de "pontos" ou de um "mov"`);
   const r = { pontos: pontos.sort((a, b) => a.em - b.em) };
   if (cam.tremor) {
@@ -310,7 +326,120 @@ function resolverCamera2D(cam, ctx, onde, fimPadrao) {
   }
   if (cam.deriva !== undefined) r.deriva = cam.deriva;
   if (cam.pecas !== undefined) r.pecas = !!cam.pecas;
+  // som da câmera: true (padrão), false (mudo) ou { movimento, corte, tremor } com o nome do som ou false
+  if (cam.som !== undefined) {
+    if (typeof cam.som === 'boolean') r.som = cam.som;
+    else if (ehObjeto(cam.som)) {
+      for (const [k, v] of Object.entries(cam.som)) {
+        if (!['movimento', 'corte', 'tremor', 'volume'].includes(k)) falhar(`${onde}: camera2d.som.${k} não existe (movimento, corte, tremor, volume)`);
+        if (k === 'volume' ? typeof v !== 'number' : v !== false && !SONS.includes(v)) falhar(`${onde}: camera2d.som.${k} = ${JSON.stringify(v)}: use ${k === 'volume' ? 'um número (1 = normal)' : `false ou um som (${SONS.join(', ')})`}`);
+      }
+      r.som = cam.som;
+    } else falhar(`${onde}: camera2d.som é true, false ou { "movimento", "corte", "tremor", "volume" }`);
+  }
   return [r, precisa];
+}
+
+/** Onde a câmera para no fim (último valor de cada campo; sem respiro nem tremor). */
+function poseFinal2D(cam) {
+  return {
+    x: arred(campoCamera(cam.pontos, 'x', Infinity, 0.5)),
+    y: arred(campoCamera(cam.pontos, 'y', Infinity, 0.5)),
+    zoom: arred(campoCamera(cam.pontos, 'zoom', Infinity, 1)),
+    giro: arred(campoCamera(cam.pontos, 'giro', Infinity, 0)),
+  };
+}
+
+/** Movimento pronto a partir de uma pose: o zoom multiplica, o pan e o giro somam, sem passar da borda do cenário. */
+function movRelativo(a, b, p) {
+  const zoom = (z) => Math.min(4, Math.max(0.7, z));
+  const za = p.zoom;
+  const zb = zoom(p.zoom * ((b.zoom ?? 1) / (a.zoom ?? 1)));
+  // com zoom z, o centro pode ir de -0,3 + 0,5/z a 1,3 - 0,5/z (o cenário passa 30% da tela de cada lado)
+  const dentro = (v, z) => Math.min(1.3 - 0.5 / z, Math.max(-0.3 + 0.5 / z, v));
+  const pa = { x: dentro(p.x, za), y: dentro(p.y, za), zoom: za, giro: p.giro };
+  const pb = {
+    x: dentro(p.x + ((b.x ?? 0.5) - (a.x ?? 0.5)), zb),
+    y: dentro(p.y + ((b.y ?? 0.5) - (a.y ?? 0.5)), zb),
+    zoom: zb,
+    giro: p.giro + ((b.giro ?? 0) - (a.giro ?? 0)),
+    ...(b.suave ? { suave: b.suave } : {}),
+  };
+  for (const q of [pa, pb]) for (const k of ['x', 'y', 'zoom', 'giro']) q[k] = arred(q[k]);
+  return [pa, pb];
+}
+
+// ---------- som que acompanha a câmera 2D ----------
+
+/** Sons de cada momento da câmera (o "som" da camera2d troca ou desliga cada um). */
+const SOM_CAMERA = { movimento: 'whoosh', corte: 'batida', tremor: 'batida' };
+/** Quanto a curva concentra o movimento: velocidade da parte rápida ÷ velocidade média. */
+const PICO_CURVA = { rapido: 4.3, mola: 3.5, suave: 1.75, acelera: 2.4, linear: 1 };
+/** Onde fica a parte rápida do trecho (0 = começo, 1 = fim). */
+const ONDE_PICO = { rapido: 0, mola: 0, linear: 0, suave: 0.5, acelera: 1 };
+
+/** Valor de um campo da câmera no instante t (linear entre os pontos; basta para medir o tamanho do movimento). */
+function campoCamera(pontos, campo, t, padrao) {
+  const com = pontos.filter((k) => k[campo] !== undefined);
+  if (!com.length) return padrao;
+  if (t <= com[0].em) return com[0][campo];
+  for (let i = 0; i < com.length - 1; i++) {
+    const a = com[i];
+    const b = com[i + 1];
+    if (t < b.em) return b.corte ? a[campo] : a[campo] + (b[campo] - a[campo]) * ((t - a.em) / Math.max(0.001, b.em - a.em));
+  }
+  return com[com.length - 1][campo];
+}
+
+/**
+ * Lê a câmera 2D da cena e devolve os efeitos sonoros que acompanham o movimento:
+ * whoosh no movimento rápido (empurrão, mergulho, recuo, pan ligeiro), batida no corte seco e no tremor.
+ * Não repete um som que o roteiro já pôs no mesmo lugar (até 0,4 s de distância).
+ */
+function sonsDaCamera(cam, efeitosDaCena) {
+  if (cam.som === false) return [];
+  const escolha = { ...SOM_CAMERA, ...(ehObjeto(cam.som) ? cam.som : {}) };
+  const vol = ehObjeto(cam.som) && typeof cam.som.volume === 'number' ? cam.som.volume : 1;
+  const pose = (t) => ({ x: campoCamera(cam.pontos, 'x', t, 0.5), y: campoCamera(cam.pontos, 'y', t, 0.5), zoom: campoCamera(cam.pontos, 'zoom', t, 1), giro: campoCamera(cam.pontos, 'giro', t, 0) });
+  // tamanho do movimento: 1 ≈ zoom de 25%, um quarto da tela de pan ou 8° de giro
+  const tamanho = (p, q) => {
+    const z = (p.zoom + q.zoom) / 2;
+    return Math.max(Math.abs(Math.log(q.zoom / p.zoom)) / 0.25, (Math.abs(q.x - p.x) * z) / 0.25, (Math.abs(q.y - p.y) * z * 1.78) / 0.25, Math.abs(q.giro - p.giro) / 8);
+  };
+  const achados = [];
+  const pts = cam.pontos;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    const dt = b.em - a.em;
+    const antes = pose(a.em);
+    const depois = pose(b.em + 0.0005);
+    const tam = tamanho(antes, depois);
+    if (tam < 0.1) continue;
+    if (b.corte || dt < 0.05) {
+      if (escolha.corte) achados.push({ som: escolha.corte, em: b.em, volume: 0.8, motivo: 'corte seco' });
+      continue;
+    }
+    const curva = PICO_CURVA[b.suave ?? 'suave'] !== undefined ? b.suave ?? 'suave' : 'suave';
+    const velocidade = (tam * PICO_CURVA[curva]) / dt;
+    if (tam < 0.5 || velocidade < 1) continue;
+    // o whoosh (0,45 s) chega ao máximo no meio: começa um pouco antes da parte rápida
+    const pico = a.em + dt * ONDE_PICO[curva];
+    if (escolha.movimento) achados.push({ som: escolha.movimento, em: Math.max(0, Math.min(pico - 0.15, b.em - 0.3)), volume: Math.min(1, 0.55 + 0.15 * velocidade), motivo: 'movimento rápido' });
+  }
+  const tremores = Array.isArray(cam.tremor) ? cam.tremor : cam.tremor ? [cam.tremor] : [];
+  for (const tr of tremores) if (escolha.tremor) achados.push({ som: escolha.tremor, em: tr.de, volume: Math.min(1, 0.6 + 0.4 * (tr.forca ?? 1)), motivo: 'tremor' });
+  const sons = [];
+  for (const s of achados.sort((p, q) => p.em - q.em)) {
+    if (efeitosDaCena.some((e) => e.som === s.som && Math.abs(e.em - s.em) < 0.4)) continue;
+    const mesmo = sons.find((o) => o.som === s.som && Math.abs(o.em - s.em) < 0.3);
+    if (mesmo) {
+      mesmo.volume = Math.max(mesmo.volume, s.volume);
+      continue;
+    }
+    sons.push({ ...s, em: arred(s.em), volume: arred(s.volume * vol) });
+  }
+  return sons;
 }
 
 const HORAS2D = ['dia', 'por-do-sol', 'noite'];
@@ -471,6 +600,7 @@ function montar(video, pastaPublica, pastaCache) {
   const cenas = [];
   const textos = [];
   let inicio = 0;
+  let anterior; // { pedidoCenario, cena }: para o cenário contínuo
 
   video.cenas.forEach((c, i) => {
     const onde = `cena ${i + 1}`;
@@ -484,6 +614,14 @@ function montar(video, pastaPublica, pastaCache) {
     if (!Array.isArray(pecasBrutas)) falhar(`${onde}: "pecas" precisa ser uma lista`);
     pecasBrutas.forEach((p, j) => {
       if (!PECAS.includes(p?.tipo)) falhar(`${onde}, peça ${j + 1}: tipo "${p?.tipo}" não existe. Opções: ${PECAS.join(', ')}`);
+      const nc = p.noCenario;
+      if (nc !== undefined && nc !== true && nc !== false) {
+        if (!ehObjeto(nc)) falhar(`${onde}, peça ${j + 1}: "noCenario" é true ou { "sombra", "luz", "perspectiva", "chao" }`);
+        for (const [k, v] of Object.entries(nc)) {
+          if (!['sombra', 'luz', 'perspectiva', 'chao'].includes(k)) falhar(`${onde}, peça ${j + 1}: noCenario.${k} não existe (sombra, luz, perspectiva, chao)`);
+          if (k === 'luz' ? typeof v !== 'boolean' : k === 'chao' ? typeof v !== 'number' : typeof v !== 'boolean' && typeof v !== 'number') falhar(`${onde}, peça ${j + 1}: noCenario.${k} = ${JSON.stringify(v)} não vale`);
+        }
+      }
     });
 
     // narração
@@ -581,13 +719,28 @@ function montar(video, pastaPublica, pastaCache) {
       cenario = cn;
       if (ate) precisa = Math.max(precisa, ate + 0.4);
     }
+    // cenário contínuo: mesmo cenário da cena anterior → a câmera segue de onde parou (só as peças trocam)
+    if (c.continuarCamera !== undefined && typeof c.continuarCamera !== 'boolean') falhar(`${onde}: "continuarCamera" é true ou false`);
+    const pedidoCenario = cenario ? JSON.stringify(cenPedido) : undefined;
+    const ant = anterior;
+    const continua = !!(cenario && ant && ant.pedidoCenario === pedidoCenario && c.continuarCamera !== false && (ant.cena.camera2d || c.camera2d !== undefined));
+    const poseInicial = continua ? (ant.cena.camera2d ? poseFinal2D(ant.cena.camera2d) : { x: 0.5, y: 0.5, zoom: 1, giro: 0 }) : undefined;
+
     let camera2d;
     if (c.camera2d !== undefined) {
       if (c.palco3d !== undefined) falhar(`${onde}: "camera2d" não vale em cena com palco3d (lá a câmera é a "camera" do palco)`);
       const fimPadrao = ctx.fimNarracao ?? c.duracao ?? 3;
-      const [cm, ate] = resolverCamera2D(c.camera2d, ctx, onde, fimPadrao);
+      const [cm, ate] = resolverCamera2D(c.camera2d, ctx, onde, fimPadrao, poseInicial);
       camera2d = cm;
       precisa = Math.max(precisa, ate);
+    } else if (continua) {
+      // sem câmera própria: fica onde a anterior parou (com o mesmo respiro)
+      camera2d = { pontos: [{ em: 0, ...poseInicial }], ...(ant.cena.camera2d?.deriva !== undefined ? { deriva: ant.cena.camera2d.deriva } : {}) };
+    }
+    if (continua) {
+      // o respiro conta do começo da cadeia: sem salto na troca de cena
+      if (ant.cena.camera2d && ant.cena.camera2d.derivaDesde === undefined) ant.cena.camera2d.derivaDesde = arred(ant.cena.inicio);
+      camera2d.derivaDesde = arred(inicio);
     }
 
     let palco3d;
@@ -603,6 +756,19 @@ function montar(video, pastaPublica, pastaCache) {
       precisa = Math.max(precisa, em + 0.2);
       return { som: e.som, em, volume: e.volume };
     });
+    // som que acompanha a câmera 2D (whoosh, batida); "somCamera": false no vídeo ou "som": false na camera2d desliga
+    if (camera2d) {
+      if (video.somCamera !== false) {
+        const auto = sonsDaCamera(camera2d, efeitos);
+        for (const s of auto) efeitos.push({ som: s.som, em: s.em, volume: s.volume });
+        if (auto.length) console.log(`      ${onde}: som da câmera → ${auto.map((s) => `${s.som} aos ${s.em.toFixed(1).replace('.', ',')} s (${s.motivo})`).join(', ')}`);
+      }
+      delete camera2d.som;
+    }
+
+    // motion blur: "camera" (padrão: só nos movimentos rápidos da câmera 2D), "tudo" (também nas transições que andam) ou false
+    const desfoque = c.desfoque !== undefined ? c.desfoque : video.desfoque !== undefined ? video.desfoque : 'camera';
+    if (![true, false, 'camera', 'tudo'].includes(desfoque)) falhar(`${onde}: "desfoque" é "camera" (padrão), "tudo" ou false`);
 
     const pausa = c.pausaDepois ?? 0.35;
     const pelaFala = ctx.fimNarracao !== undefined ? ctx.fimNarracao + pausa : 0;
@@ -620,7 +786,8 @@ function montar(video, pastaPublica, pastaCache) {
       } else falhar(`${onde}: "legenda" na cena é false (desliga) ou um objeto com o que muda (ex.: { "posicao": "cima" })`);
     }
 
-    cenas.push({ inicio: arred(inicio), duracao: arred(duracao), entrada, estilo, pecas, narracao, efeitos, palco3d, ...(cenario ? { cenario } : {}), ...(camera2d ? { camera2d } : {}), ...(legendaCena !== undefined ? { legenda: legendaCena } : {}) });
+    cenas.push({ inicio: arred(inicio), duracao: arred(duracao), entrada, estilo, pecas, narracao, efeitos, palco3d, ...(cenario ? { cenario } : {}), ...(camera2d ? { camera2d } : {}), ...(legendaCena !== undefined ? { legenda: legendaCena } : {}), ...(desfoque !== 'camera' ? { desfoque: desfoque === true ? 'tudo' : desfoque } : {}) });
+    anterior = { pedidoCenario, cena: cenas[cenas.length - 1] };
     inicio += duracao;
   });
 
@@ -706,8 +873,13 @@ async function principal() {
     spawnSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '1', '-i', join(pastaQuadros, 'q%02d.png'), '-vf', `scale=270:480,tile=${colunas}x${linhas}:padding=8:color=white`, '-frames:v', '1', join(pastaQuadros, 'quadros.png')]);
     console.log(`      quadros: ${join(pastaQuadros, 'quadros.png')}`);
 
+    if (!semConferencia) {
+      const r = await conferir(props, composition, serveUrl, navegador);
+      if (r.problemas) avisos.push(`a conferência de texto achou ${r.problemas} problema(s) de texto (lista acima e em ${r.arquivo})`);
+    }
+
     if (!soQuadros) {
-      console.log('      renderizando o vídeo...');
+      console.log(previa ? '      renderizando a prévia (360x640)...' : '      renderizando o vídeo...');
       mkdirSync(dirname(saidaMp4), { recursive: true });
       let ultimo = -1;
       const t0 = Date.now();
@@ -719,7 +891,8 @@ async function principal() {
         audioCodec: 'aac',
         pixelFormat: 'yuv420p',
         crf: 20,
-        outputLocation: saidaMp4,
+        outputLocation: previa ? saidaPrevia : saidaMp4,
+        ...(previa ? { scale: 1 / 3, crf: 28, audioBitrate: '96k' } : {}),
         puppeteerInstance: navegador,
         chromiumOptions: { gl: 'angle' },
         onProgress: ({ progress }) => {
@@ -730,6 +903,10 @@ async function principal() {
           }
         },
       });
+      if (previa) {
+        console.log(`\nPRÉVIA PRONTA: ${saidaPrevia}  (${((Date.now() - t0) / 1000).toFixed(0)} s; o vídeo final não foi feito)`);
+        return finalizar(avisos);
+      }
       // volume no padrão das redes (-14 LUFS), sem mexer na imagem
       const bruto = saidaMp4.replace(/\.mp4$/, '.bruto.mp4');
       rmSync(bruto, { force: true });
@@ -753,7 +930,150 @@ async function principal() {
   } finally {
     await navegador.close({ silent: true });
   }
+  finalizar(avisos);
+}
+
+function finalizar(avisos) {
   for (const a of avisos) console.log(`AVISO: ${a}`);
+}
+
+// ---------- conferência de texto e folha de movimento ----------
+
+// momentos de cada cena (fração da duração): 5 por cena, do começo ao fim
+const MOMENTOS_CONFERENCIA = [0.1, 0.3, 0.5, 0.7, 0.92];
+const virgula = (n, c = 1) => n.toFixed(c).replace('.', ',');
+
+/**
+ * Tira 5 quadros pequenos de cada cena com a Conferencia ligada (src/Conferencia.tsx): ela mede
+ * todo texto das peças e da legenda e diz se dois se encostam ou se algum entra na interface do
+ * TikTok/Reels. Os quadros, marcados, viram a folha de movimento (folha-1.png, folha-2.png...).
+ */
+async function conferir(props, composition, serveUrl, navegador) {
+  const pasta = join(pastaQuadros, 'folha');
+  mkdirSync(pasta, { recursive: true });
+  const tarefas = [];
+  props.cenas.forEach((c, i) => {
+    // fora das transições: no começo a cena ainda está entrando; no fim, a seguinte já entra por cima
+    const seguinte = props.cenas[i + 1];
+    const ini = i > 0 && c.entrada !== 'corte' && c.entrada !== 'continua' ? Math.min(0.45, c.duracao * 0.2) : 0;
+    const fim = c.duracao - (seguinte && TRANSICOES.includes(seguinte.entrada) ? Math.min(0.45, c.duracao * 0.2) : 0);
+    MOMENTOS_CONFERENCIA.forEach((f, k) => {
+      const tCena = ini + (fim - ini) * f;
+      tarefas.push({ i, k, tCena, frame: Math.min(composition.durationInFrames - 1, Math.round((c.inicio + tCena) * FPS)) });
+    });
+  });
+  console.log(`      conferência de texto e folha de movimento (${tarefas.length} momentos)...`);
+  const t0 = Date.now();
+  const resultados = [];
+  let proxima = 0;
+  const trabalhar = async () => {
+    while (proxima < tarefas.length) {
+      const tarefa = tarefas[proxima++];
+      let achou;
+      // o Remotion manda para a página as props da composição (não as inputProps): troca nas duas
+      const comConferir = { ...props, conferir: { cena: tarefa.i, t: tarefa.tCena, rotulo: `cena ${tarefa.i + 1} · ${virgula(tarefa.tCena)} s` } };
+      await renderStill({
+        composition: { ...composition, props: comConferir },
+        serveUrl,
+        inputProps: comConferir,
+        frame: tarefa.frame,
+        scale: 0.25,
+        imageFormat: 'jpeg',
+        jpegQuality: 85,
+        output: join(pasta, `c${String(tarefa.i + 1).padStart(2, '0')}-${tarefa.k + 1}.jpg`),
+        puppeteerInstance: navegador,
+        chromiumOptions: { gl: 'angle' },
+        onBrowserLog: (log) => {
+          if (log.text.startsWith('CONFERENCIA ')) achou = JSON.parse(log.text.slice(12));
+        },
+      });
+      // com problema: mede de novo 0,1 s depois para saber se o texto está parado ou só passando
+      let depois;
+      if (achou?.problemas?.length) {
+        const temp = join(pasta, `_mais-${tarefa.i}-${tarefa.k}.jpg`);
+        await renderStill({
+          composition: { ...composition, props: comConferir },
+          serveUrl,
+          inputProps: comConferir,
+          frame: Math.min(composition.durationInFrames - 1, tarefa.frame + 3),
+          scale: 0.1,
+          imageFormat: 'jpeg',
+          output: temp,
+          puppeteerInstance: navegador,
+          chromiumOptions: { gl: 'angle' },
+          onBrowserLog: (log) => {
+            if (log.text.startsWith('CONFERENCIA ')) depois = JSON.parse(log.text.slice(12));
+          },
+        });
+        rmSync(temp, { force: true });
+      }
+      resultados.push({ ...tarefa, medida: achou, depois });
+    }
+  };
+  await Promise.all(Array.from({ length: 3 }, trabalhar));
+
+  // junta o mesmo problema em vários momentos da cena
+  const grupos = new Map();
+  let semMedida = 0;
+  for (const r of resultados.sort((a, b) => a.frame - b.frame)) {
+    if (!r.medida) {
+      semMedida++;
+      continue;
+    }
+    const chaveDe = (p) => [p.tipo === 'encosta' ? 'sobrepoe' : p.tipo, p.a, p.b ?? p.lado].join('|');
+    for (const p of r.medida.problemas) {
+      const chave = `${r.i}|${chaveDe(p)}`;
+      const g = grupos.get(chave) ?? { cena: r.i, p, momentos: [], passando: 0 };
+      // passando: 0,1 s depois o problema sumiu ou o texto andou mais de 6 px
+      const mesmo = r.depois?.problemas?.find((q) => chaveDe(q) === chaveDe(p));
+      const andou = !mesmo || Math.max(...['x0', 'y0', 'x1', 'y1'].map((k) => Math.abs(mesmo.caixa[k] - p.caixa[k]))) > 6;
+      if (andou) g.passando++;
+      // fica o pior caso: sobreposto vale mais que encostado; mais px na interface vale mais que menos
+      const peso = (x) => (({ sobrepoe: 1e6, fora: 1e5, encosta: 1e4 })[x.tipo] ?? 0) + (x.px ?? 0) - (x.distancia ?? 0);
+      if (peso(p) > peso(g.p)) g.p = p;
+      g.momentos.push(r.tCena);
+      grupos.set(chave, g);
+    }
+  }
+  // "de passagem": em todos os momentos em que apareceu, o texto estava andando (entrando, saindo, voando)
+  const dePassagem = (g) => g.passando === g.momentos.length;
+  const descrever = ({ cena, p, momentos }) => {
+    const quando = `aos ${momentos.map((t) => virgula(t)).join(' / ')} s da cena`;
+    const c = `cena ${cena + 1}`;
+    if (p.tipo === 'sobrepoe') return `${c}: SOBREPOSTOS — ${p.a} × ${p.b}: "${p.textoA}" × "${p.textoB}" (${quando})`;
+    if (p.tipo === 'encosta') return `${c}: SE ENCOSTAM (${p.distancia} px) — ${p.a} × ${p.b}: "${p.textoA}" × "${p.textoB}" (${quando})`;
+    if (p.tipo === 'fora') return `${c}: SAI DA TELA pela ${p.lado} (${p.px} px) — ${p.a}: "${p.textoA}" (${quando})`;
+    if (p.lado === 'margem esquerda') return `${c}: COLADO NA BORDA ESQUERDA (${p.px} px dentro da margem) — ${p.a}: "${p.textoA}" (${quando})`;
+    return `${c}: NA INTERFACE do TikTok/Reels, faixa ${p.lado} (${p.px} px) — ${p.a}: "${p.textoA}" (${quando})`;
+  };
+  const linhas = [...grupos.values()].filter((g) => !dePassagem(g)).map(descrever);
+  const linhasPassagem = [...grupos.values()].filter(dePassagem).map(descrever);
+  if (semMedida) linhas.push(`(${semMedida} momento(s) sem medida: a conferência não respondeu nesses quadros)`);
+  const arquivo = join(pastaQuadros, 'conferencia.txt');
+  const relatorio = [
+    linhas.length ? linhas.join('\n') : 'Nenhum texto encostando em outro nem na interface.',
+    ...(linhasPassagem.length ? ['', 'De passagem (o texto estava andando: entrando, saindo ou voando; veja na folha se incomoda):', ...linhasPassagem] : []),
+  ];
+  writeFileSync(arquivo, relatorio.join('\n') + '\n', 'utf8');
+  writeFileSync(join(pastaQuadros, 'conferencia.json'), JSON.stringify(resultados.map(({ i, tCena, frame, medida }) => ({ cena: i + 1, tCena: arred(tCena), frame, problemas: medida?.problemas ?? null, textos: medida?.textos ?? null })), null, 1));
+
+  // folha de movimento: uma linha por cena (5 momentos), até 4 cenas por folha
+  for (const f of readdirSync(pastaQuadros)) if (/^folha-\d+\.png$/.test(f)) rmSync(join(pastaQuadros, f));
+  const porFolha = 4;
+  const folhas = [];
+  for (let ini = 0; ini < props.cenas.length; ini += porFolha) {
+    const lista = join(pasta, `lista-${folhas.length + 1}.txt`);
+    const cenas = props.cenas.slice(ini, ini + porFolha);
+    const arqs = cenas.flatMap((_, d) => MOMENTOS_CONFERENCIA.map((__, k) => join(pasta, `c${String(ini + d + 1).padStart(2, '0')}-${k + 1}.jpg`)));
+    writeFileSync(lista, arqs.map((a) => `file '${a.replace(/\\/g, '/').replace(/'/g, "'\\''")}'`).join('\n'), 'utf8');
+    const saida = join(pastaQuadros, `folha-${folhas.length + 1}.png`);
+    spawnSync('ffmpeg', ['-y', '-v', 'error', '-f', 'concat', '-safe', '0', '-i', lista, '-vf', `tile=${MOMENTOS_CONFERENCIA.length}x${cenas.length}:padding=6:color=white`, '-frames:v', '1', saida]);
+    folhas.push(saida);
+  }
+  console.log(`      folha de movimento: ${folhas.join(', ')} (${((Date.now() - t0) / 1000).toFixed(0)} s)`);
+  console.log(linhas.length ? `\n  CONFERÊNCIA DE TEXTO — ${linhas.length} problema(s):\n${linhas.map((l) => `   - ${l}`).join('\n')}\n` : '      conferência de texto: nenhum texto encostando em outro nem na interface.');
+  if (linhasPassagem.length) console.log(`      (mais ${linhasPassagem.length} de passagem, com o texto andando: ver ${arquivo})`);
+  return { problemas: linhas.length, arquivo };
 }
 
 principal().catch((e) => {

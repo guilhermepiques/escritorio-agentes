@@ -69,6 +69,7 @@ export const Legenda: React.FC<{
 
   return (
     <div
+      data-peca="legenda"
       style={{
         position: 'absolute',
         left: SEGURO.esquerda,
@@ -140,7 +141,7 @@ const Editorial: React.FC<{ config: TLegenda; grupo: Grupo; t: number }> = ({ co
   const posicao: React.CSSProperties =
     config.posicao === 'baixo' ? { bottom: SEGURO.base + 10 } : config.posicao === 'meio' ? { top: 860 } : { top: SEGURO.topo + 10 };
   return (
-    <div style={{ position: 'absolute', left: SEGURO.esquerda + 20, right: SEGURO.direita - 20, ...posicao, display: 'flex', justifyContent: 'center' }}>
+    <div data-peca="legenda" style={{ position: 'absolute', left: SEGURO.esquerda + 20, right: SEGURO.direita - 20, ...posicao, display: 'flex', justifyContent: 'center' }}>
       <div
         style={{
           fontSize: config.tamanho,
