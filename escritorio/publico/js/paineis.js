@@ -64,8 +64,9 @@ export function pendencias(d) {
   for (const v of videos) {
     if (v.status === 'pronto') {
       const falta = Object.keys(REDES).filter((r) => !(v.postado && v.postado[r])).map((r) => REDES[r]);
-      const parcial = falta.length < Object.keys(REDES).length;
-      lista.push({ chave: `postar:${v.id}`, tipo: 'postar', titulo: parcial ? `Falta postar no ${falta.join(' e no ')}` : 'Postar vídeo', detalhe: v.titulo, video: v.id });
+      const total = Object.keys(REDES).length;
+      const parcial = falta.length < total;
+      lista.push({ chave: `postar:${v.id}`, tipo: 'postar', titulo: parcial ? `Falta postar no ${falta.join(' e no ')}` : 'Postar vídeo', detalhe: v.titulo, video: v.id, acao: parcial ? `Postar ${total - falta.length}/${total}` : '' });
     }
   }
   // quem travou primeiro, depois quem espera, depois o que fazer com os vídeos
@@ -257,7 +258,8 @@ export class Paineis {
       const t = TIPOS_PENDENCIA[p.tipo];
       const quando = p.desde ? `<small>${esc(textoTempo(minutosDesde(Date.parse(p.desde), this.agora())))}</small>` : '';
       const alvo = p.video ? `video:${p.video}` : p.agente ? `agente:${p.agente}` : '';
-      const botao = alvo && t.acao ? `<button class="acao" data-abrir="${esc(alvo)}">${t.acao}</button>` : '';
+      const acao = p.acao || t.acao;
+      const botao = alvo && acao ? `<button class="acao" data-abrir="${esc(alvo)}">${esc(acao)}</button>` : '';
       return `<li class="cartao" style="--cor:${t.cor}"><div><strong>${esc(p.titulo)}</strong> ${quando}<p>${esc(p.detalhe)}</p></div>${botao}</li>`;
     }).join('')}</ul>`;
   }
