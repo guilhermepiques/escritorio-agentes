@@ -1,6 +1,8 @@
 // Gera os efeitos sonoros do estúdio por síntese (sem direitos autorais de ninguém).
-// Uso: npm run sons   → grava public/sons/<nome>.wav
-// Para um efeito novo: acrescente uma função em EFEITOS e rode de novo.
+// Uso: npm run sons              → grava todos em public/sons/<nome>.wav
+//      npm run sons -- batida    → grava só os nomes pedidos (os outros ficam como estão:
+//                                  o ruído muda a cada rodada, e regravar mudaria o som dos vídeos antigos)
+// Para um efeito novo: acrescente uma função em EFEITOS e rode só com o nome dele.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -50,6 +52,16 @@ const EFEITOS = {
     const batida = (t * 22) % 1;
     return ruido() * Math.exp(-batida * 6) * 0.5 * (0.4 + t * 0.6);
   }],
+  // batida: impacto grave (bumbo que cai de tom + estalo curto). A câmera 2D toca no corte seco e no tremor
+  batida: [0.7, (() => {
+    let fase = 0;
+    let estalo = 0;
+    return (t) => {
+      fase += (2 * Math.PI * (45 + 75 * Math.exp(-t * 28))) / TAXA;
+      estalo = estalo + 0.35 * (ruido() - estalo);
+      return Math.sin(fase) * envelope(t, 0.002, 0.16) * 0.95 + estalo * envelope(t, 0.0005, 0.012) * 0.9;
+    };
+  })()],
   // brilho: notas rápidas subindo (para número grande / conquista)
   brilho: [0.6, (t) => {
     const notas = [1046.5, 1318.5, 1568, 2093];
@@ -78,7 +90,10 @@ function wav(amostras) {
 }
 
 mkdirSync(PASTA, { recursive: true });
+const pedidos = process.argv.slice(2);
+for (const nome of pedidos) if (!EFEITOS[nome]) throw new Error(`som "${nome}" não existe em EFEITOS (${Object.keys(EFEITOS).join(', ')})`);
 for (const [nome, [duracao, fn]] of Object.entries(EFEITOS)) {
+  if (pedidos.length && !pedidos.includes(nome)) continue;
   const n = Math.floor(duracao * TAXA);
   const amostras = Array.from({ length: n }, (_, i) => fn(i / TAXA) * 0.9);
   // pequena rampa no fim para não estalar

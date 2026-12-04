@@ -22,7 +22,8 @@ export const Numero: React.FC<PropsPeca<Dados>> = ({ dados, estilo, continua }) 
   const { fps } = useVideoConfig();
   const comeca = dados.comecaEm ?? dados.entraEm ?? 0;
   const dur = dados.duracaoContagem ?? 1.2;
-  const v = continua
+  // numa cena "continua" o número já aparece pronto, a não ser que tenha "comecaEm" (aí conta de novo)
+  const v = continua && dados.comecaEm === undefined
     ? dados.ate
     : interpolate(frame / fps, [comeca, comeca + dur], [dados.de ?? 0, dados.ate], { ...clamp, easing: Easing.out(Easing.cubic) });
   const casas = dados.casas ?? 0;

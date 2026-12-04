@@ -31,6 +31,13 @@ import { Pergunta } from './pergunta';
 import { Placar } from './placar';
 import { Prato } from './prato';
 import { Selo } from './selo';
+import { Balao } from './balao';
+import { Mapa } from './mapa';
+import { Neon } from './neon';
+import { Placa } from './placa';
+import { PlacarFaixas } from './placar-faixas';
+import { Torres } from './torres';
+import { Velocimetro } from './velocimetro';
 import { Texto } from './texto';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -62,4 +69,11 @@ export const REGISTRO: Record<string, React.FC<PropsPeca<any>>> = {
   'carimbo': Carimbo,
   'placar': Placar,
   'barra-tempo': BarraTempo,
+  'mapa': Mapa,
+  'torres': Torres,
+  'neon': Neon,
+  'balao': Balao,
+  'placa': Placa,
+  'velocimetro': Velocimetro,
+  'placar-faixas': PlacarFaixas,
 };

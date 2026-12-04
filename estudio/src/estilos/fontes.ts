@@ -27,7 +27,7 @@ import * as rubik from '@remotion/google-fonts/Rubik';
 import * as spaceGrotesk from '@remotion/google-fonts/SpaceGrotesk';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-type ModuloFonte = { getInfo: () => any; loadFont: (...args: any[]) => { fontFamily: string } };
+type ModuloFonte = { getInfo: () => any; loadFont: (...args: any[]) => { fontFamily: string; waitUntilDone?: () => Promise<unknown> } };
 
 // nome no catálogo → [módulo, peso preferido em ordem]
 const FONTES: Record<string, [ModuloFonte, string[]]> = {
@@ -89,6 +89,12 @@ export function fonteEmoji(): string {
 }
 
 const variantes = new Map<string, string>();
+const esperasVariantes = new Map<string, () => Promise<unknown>>();
+
+/** Promessa que resolve quando a variante (já pedida com fonteVariante) terminou de carregar. */
+export function esperaFonteVariante(nome: string, peso: string, estilo: 'normal' | 'italic' = 'normal'): Promise<unknown> {
+  return esperasVariantes.get(`${nome}|${peso}|${estilo}`)?.() ?? Promise.resolve();
+}
 
 /**
  * Fonte num peso e estilo exatos (ex.: Playfair Display itálico 700, Inter 600).
@@ -104,7 +110,9 @@ export function fonteVariante(nome: string, peso: string, estilo: 'normal' | 'it
       const pesos = Object.keys(info.fonts[estilo] ?? info.fonts.normal ?? {});
       const p = pesos.includes(peso) ? peso : pesos[0];
       const subsets = ['latin', 'latin-ext'].filter((s) => info.subsets.includes(s));
-      familia = item[0].loadFont(info.fonts[estilo] ? estilo : 'normal', { weights: [p], subsets }).fontFamily;
+      const r = item[0].loadFont(info.fonts[estilo] ? estilo : 'normal', { weights: [p], subsets });
+      familia = r.fontFamily;
+      if (r.waitUntilDone) esperasVariantes.set(chave, r.waitUntilDone);
     }
     variantes.set(chave, familia);
   }

@@ -2,7 +2,7 @@
 
 Tudo o que o Roberto pode pedir na "Direção do vídeo". **Nada aqui é padrão da conta:** em cada vídeo, escolha o que combina com o tema e com o formato do dia, e varie entre os vídeos.
 
-Se precisar de algo que não está aqui (uma roleta, um mapa, um placar diferente), **descreva na direção**: o Edu cria a peça nova, e ela entra neste cardápio.
+Se precisar de algo que não está aqui (uma roleta, uma balança, um cenário novo), **descreva na direção**: o Edu cria a peça nova, e ela entra neste cardápio.
 
 Os nomes estão `entre crases` assim como vão no `video.json`. O formato completo está no `README.md`.
 
@@ -81,6 +81,162 @@ Ainda não testadas: Laomedeia, Sulafat, Zubenelgenubi, Callirrhoe, Iapetus, Alg
   - **A cena entra sozinha:** `corte`, `deslizar`, `subir`, `zoom`, `piscar` (flash branco) ou `continua` (sem transição, para a revelação ficar no mesmo lugar).
   - **Transições de cinema, em que a cena nova entra por cima da anterior** (0,4 s): `cortina`, `cortina-diagonal`, `empurrar`, `empurrar-cima`, `virar`, `cubo` (gira como um cubo), `relogio` (ponteiro de relógio), `iris` (círculo abrindo), `dissolver` e `soco` (empurrão com flash).
 
+## 2D sem cara de slide: cenário, câmera e legenda por cena
+
+Regra do dono para todo vídeo em 2D: tela cheia, câmera mexendo, fundo com movimento, sons nos passos e texto nunca por cima de texto. Use os três recursos abaixo juntos. Exemplo completo com tudo: `exemplos/teste-2d.json`.
+
+### Cenário ilustrado (`cenario`)
+
+Desenho de tela cheia em camadas (SVG), no lugar do `fundo`. Cada camada anda numa velocidade com a câmera (parallax): o céu quase não se mexe e o primeiro plano anda mais que as peças. Todo cenário já tem movimento próprio (nuvens, ondas, carros, luzes).
+
+```jsonc
+"cenario": { "nome": "estrada", "hora": "por-do-sol", "escurecer": 0.2 }   // ou só "cenario": "estrada"
+```
+
+| Cenário | O que é | Campos próprios |
+|---|---|---|
+| `estrada` | estrada costeira em perspectiva: sol no horizonte, mar à direita, morros, palmeiras e faixas vindo na direção da câmera (dá sensação de andar) e um conversível visto de trás | `carro` (`false` tira), `corCarro`, `velocidade` (padrão 1), `palmeiras` (`false` tira) |
+| `orla` | orla com prédios art déco em tons pastel (neon aceso à noite), avenida com carros passando, calçadão de ondas com palmeiras e postes, areia na frente | `neon` (padrão: aceso fora do `dia`), `carros` (`false` tira) |
+| `piscina` | pátio de motel de beira de estrada: prédio de dois andares com portas numeradas, placa alta com seta de lâmpadas, piscina com reflexo que se mexe, espreguiçadeiras e palmeiras | `placa` (texto da placa, padrão "MOTEL") |
+| `papel` | mesa de madeira vista de cima com uma folha presa por tachinhas, luz de luminária passeando e poeira no ar. Bom atrás do `mapa`, de `manchete` e de `anotacao` | `folha` (`false` tira a folha, para o `mapa` não ficar com papel duplo), `papel`, `madeira` (cores) |
+| `palco` | palco de programa de auditório: painéis que acendem em onda, moldura de lâmpadas correndo, holofotes varrendo e piso brilhante. Bom para quiz | `cor1`, `cor2` (padrão rosa e ciano) |
+| `rua` | rua de cidade vista da calçada: prédios ao longe, fachadas com lojas, toldos listrados e letreiros, postes, gente andando na calçada e carros nos dois sentidos (rodas girando, faróis à noite). Bom para "na cidade", trânsito, dia a dia | `figurantes` (padrão 5; `false` tira), `carros` (`false` tira), `letreiros` (lista de textos das lojas, padrão CAFÉ, LOJA, PADARIA...) |
+| `quarto` | quarto visto de dentro: janela com o céu da hora (nuvens, sol ou lua), cortinas balançando, quadros, relógio com ponteiro andando, prateleira de livros, cama, escrivaninha com abajur e tela acesa, tapete e planta. De dia entra um facho de luz com poeira; à noite o abajur esquenta. Bom para rotina, sono, "em casa" | `parede`, `cama` (cores), `tela` (`false` apaga a tela) |
+| `campo` | campo aberto: morros, casinha, catavento girando, árvores, plantação em linhas, trilha de terra, cerca e capim com flores balançando na frente; pássaros no céu | `figurantes` (padrão nenhum; um número põe gente na trilha), `catavento` (`false` tira), `plantacao` (`false` tira) |
+| `espaco` | espaço: nebulosas que respiram, estrelas em três profundidades (parallax forte), planeta com anéis, lua, satélite cruzando, estrela cadente e asteroides girando na frente. A `hora` não muda nada | `planeta`, `nebulosa` (cores), `asteroides` (`false` tira) |
+
+- `hora`: `dia`, `por-do-sol` ou `noite` (muda céu, luz, janelas e neon). Padrões: estrada `por-do-sol`, orla `noite`, piscina `dia`, papel `dia`, palco `noite`, rua `dia`, quarto `dia`, campo `dia`, espaco `noite`.
+- `escurecer`: de 0 a 0,85. Escurece o cenário por igual para o texto ler melhor (0,2 a 0,35 costuma bastar).
+- **No vídeo inteiro:** `"cenario"` no nível do vídeo vale para toda cena sem `palco3d`; uma cena com `"cenario": false` volta ao `fundo` do estilo.
+- O cenário não leva `cores` do estilo: escolha cores de peça que contrastem (os quadros mostram).
+- Faltou um cenário (deserto, praia, escola, cozinha)? Descreva na direção; o Edu desenha um novo (`COMO-CRIAR-PECA.md`, "Cenário novo").
+
+#### Figurantes (gente no cenário)
+
+Gente simples em 2D, **sem rosto** (nada de mascote nem cara de canal): cabeça lisa com cabelo, roupa, braços e pernas que andam. Cada um sai com pele, cabelo, roupa e altura diferentes, alguns andando de um lado para o outro e outros parados. À noite viram quase silhuetas; no pôr do sol, ficam mais quentes. Por enquanto existem na `rua` (calçada) e no `campo` (trilha).
+
+```jsonc
+"cenario": { "nome": "rua", "figurantes": 8 }
+"cenario": { "nome": "campo", "figurantes": { "n": 4, "parados": 0.5, "escala": 1.2, "velocidade": 0.7 } }
+```
+
+| Campo | O que é |
+|---|---|
+| `n` | quantas pessoas (padrão 5) |
+| `parados` | fração que fica parada (padrão 0,3) |
+| `escala` | tamanho (1 ≈ 300 px de altura na frente) |
+| `velocidade` | passo (padrão 1) |
+| `y`, `profundidade` | linha do chão e a faixa de profundidade, em px do mundo (já vêm certos em cada cenário) |
+
+Eles ficam no fundo, como parte do lugar: não são personagem do vídeo e nunca falam. Para outro cenário com gente, o Edu importa `Figurantes` de `src/cenarios/figurantes.tsx` (ver `COMO-CRIAR-PECA.md`).
+
+#### Cenário contínuo (automático)
+
+Duas cenas seguidas com o **mesmo** `cenario` (mesmo nome, hora e campos) viram um lugar só: a câmera da segunda começa exatamente onde a primeira parou, o céu, o mar e os carros seguem sem pulo, e só as peças trocam. É o jeito de fazer um vídeo inteiro "num mundo" (com `"cenario"` no nível do vídeo, todas as cenas seguidas continuam).
+
+- A cena seguinte **sem** `camera2d` fica parada onde a câmera parou.
+- Com um **movimento pronto** (`mov`), ele parte de onde a câmera está: `"pan-esquerda"` anda para a esquerda a partir dali, `"empurrao"` aproxima mais (sem passar da borda do cenário).
+- Com **pontos**, a câmera sai de onde estava e chega ao primeiro ponto (se ele era no começo, chega em até 0,6 s, suave). Um primeiro ponto com `"corte": true` corta seco, como pedido.
+- Para não continuar (recomeçar o enquadramento): `"continuarCamera": false` na cena.
+- Use `entrada` `corte` (padrão) ou `dissolver`: o fundo fica e só as peças trocam. Transições que empurram a tela (`empurrar`, `cubo`...) quebram a ilusão.
+
+#### Peças no cenário (`noCenario`)
+
+Uma peça com `"noCenario": true` deixa de "flutuar por cima" e passa a fazer parte do lugar:
+
+- **sombra no chão** embaixo dela (o tamanho segue a peça, inclusive quando entra crescendo) e sombra projetada no corpo;
+- **luz da hora** do cenário: quente no `por-do-sol` (sombra comprida, de lado), mais escura e fria à `noite`, normal de `dia`;
+- **perspectiva**: inclinada uns 6° para trás e virando de leve quando a câmera faz pan, como um objeto de pé no mundo.
+
+Bom para o que existe "de verdade" no lugar: `placa`, `torres`, `balao`, `velocimetro`, um `cartao` de quiz num palco. Texto solto e `etiqueta` ficam melhores sem (flutuando, a sombra no chão não faz sentido).
+
+```jsonc
+{ "tipo": "placa", "linhas": [...], "noCenario": true }
+{ "tipo": "torres", "torres": [...], "noCenario": { "sombra": 0.6, "luz": false, "perspectiva": 3, "chao": 20 } }
+```
+
+| Campo | O que é |
+|---|---|
+| `sombra` | `false` tira; um número muda a força (padrão 1) |
+| `luz` | `false`: a peça não pega a cor da hora (texto 100% fiel) |
+| `perspectiva` | `false` tira; um número = graus de inclinação (padrão 6) |
+| `chao` | px entre o pé da peça e a sombra (padrão 8): aumente se a peça "flutua" acima do chão |
+
+### Câmera 2D (`camera2d`)
+
+A câmera anda sobre o cenário: zoom, pan, recuo, giro, tremor e corte seco na palavra. Também funciona com o `fundo` de padrão (mais devagar, para não aparecer a borda).
+
+```jsonc
+"camera2d": "empurrao"                                   // um movimento pronto, do começo ao fim da fala
+"camera2d": { "mov": "recuo", "de": 0, "ate": "palavra:casas", "forca": 1.2 }
+"camera2d": {
+  "pontos": [
+    { "em": 0, "zoom": 1.1, "x": 0.5, "y": 0.5 },
+    { "em": "palavra:Miami", "zoom": 1.6, "x": 0.7, "y": 0.62, "suave": "rapido" },
+    { "em": "palavra:Keys", "zoom": 1, "corte": true }    // corte seco: pula na hora
+  ],
+  "tremor": { "de": "palavra:bum", "ate": "palavra:bum+0.4", "forca": 1 },
+  "deriva": 1,                                            // respiro leve sempre ligado (0 = parada entre os pontos)
+  "pecas": false                                          // true: a pilha de peças também anda com a câmera
+}
+```
+
+| Campo do ponto | O que é |
+|---|---|
+| `em` | quando a câmera chega (aceita `"palavra:X"`) |
+| `zoom` | 1 = tela padrão; 1,5 aproxima; de **0,7** (o mais aberto) a 4 |
+| `x`, `y` | o centro do quadro no mundo (0,5 = centro). Com zoom 1, fique entre 0,3 e 0,7; com zoom maior dá para ir mais longe |
+| `giro` | graus (de -6 a 6 já é bastante) |
+| `suave` | `rapido` (chega rápido e assenta: o padrão dos Reels), `suave`, `linear`, `acelera`, `mola` |
+| `corte` | `true`: corte seco, a câmera pula para este ponto na hora |
+
+Movimentos prontos (`mov`): `empurrao`, `recuo`, `pan-direita`, `pan-esquerda`, `subir`, `descer`, `giro`, `mergulho` (começa aberto e mergulha). `forca` aumenta ou diminui (padrão 1).
+
+- **O que a câmera move:** o cenário (com parallax) e as peças soltas com `"ponto"` (elas ficam presas ao lugar do mundo e crescem com o zoom, como o `mapa` num mergulho). A pilha do meio fica parada e legível, a não ser com `"pecas": true`. Uma peça solta com `"fixo": true` fica parada na tela.
+- **Peça solta grande:** `"larguraSolta"` (px, padrão 900) muda a caixa da peça solta (ex.: `mapa` de 860 px no mundo).
+- Mesmas regras da "Câmera de Reels" (palco 3D): troque o movimento a cada 1,5 a 3 s, chegue na palavra, não repita o mesmo movimento em duas cenas seguidas.
+
+#### Som da câmera (automático)
+
+A câmera 2D toca som sozinha, sem precisar de `efeitos`:
+
+| Momento | Som | Quando conta |
+|---|---|---|
+| movimento rápido (empurrão, mergulho, recuo, pan ligeiro) | `whoosh` | um movimento grande (zoom de uns 12%, um oitavo da tela de pan) feito depressa, como o `"suave": "rapido"`. Pan lento e respiro não tocam |
+| corte seco (`"corte": true`) | `batida` | na hora do pulo |
+| tremor | `batida` | no começo do tremor (mais forte com `forca` maior) |
+
+- O comando mostra o que tocou: `cena 2: som da câmera → whoosh aos 0,0 s (movimento rápido), batida aos 1,8 s (tremor)`.
+- Se o roteiro já pôs o mesmo som a menos de 0,4 s, a câmera não repete.
+- **Desligar:** `"som": false` na `camera2d` (só a cena) ou `"somCamera": false` no vídeo.
+- **Trocar ou calar um só:** `"som": { "movimento": "arranhao", "corte": false, "tremor": "bong", "volume": 0.7 }` (qualquer som da tabela de efeitos, ou `false`).
+
+#### Motion blur (`desfoque`)
+
+Nos quadros em que a câmera 2D anda rápido (empurrão, mergulho, tremor), a imagem ganha rastro de movimento, como numa câmera de verdade. Fica ligado sozinho em toda cena com `camera2d`; nos quadros parados ou lentos nada muda, e o corte seco continua limpo.
+
+- `"desfoque": "tudo"` (no vídeo ou na cena) também desfoca as transições que andam (`empurrar`, `empurrar-cima`, `virar`, `cubo`; o `soco` é um corte e fica limpo) e as entradas `deslizar`, `subir` e `zoom`. A cena do `"tudo"` é a que entra.
+- `"desfoque": false` desliga.
+- Custo: cada quadro desfocado é desenhado de 4 a 6 vezes. Num vídeo de 40 s com câmera em todas as cenas, o render leva uns 10 a 20% a mais. O palco 3D não desfoca.
+- Os quadros da conferência de texto saem sem desfoque (para medir o texto parado).
+
+### Conferência de texto e folha de movimento (automáticas)
+
+Todo `npm run quadros` e `npm run render` confere sozinho a regra "texto nunca por cima de texto": em 5 momentos de cada cena, mede todo texto das peças e da legenda e avisa quando dois se encostam ou se sobrepõem, ou quando um entra na interface do TikTok/Reels (faixa de cima, de baixo, botões da direita) ou cola na borda. O aviso sai no fim do comando e em `quadros/conferencia.txt`, com a cena, os segundos, as peças e o texto:
+
+```
+cena 9: SOBREPOSTOS — peça 4 (numero) × peça 5 (placar): "99" × "2" (aos 1,7 / 2,3 / 3,1 s da cena)
+cena 2: NA INTERFACE do TikTok/Reels, faixa topo (86 px) — peça 1 (etiqueta): "1/5" (aos 0,6 / 1,8 s da cena)
+```
+
+- **Aviso firme é para corrigir** antes de renderizar (mude `ponto`, `margemTopo`, `tamanho`, `compacta`, a posição da legenda ou tire a peça). O que vai em "De passagem" é texto que estava andando (entrando, saindo, voando): olhe na folha e corrija só se incomodar.
+- **Folha de movimento** (`quadros/folha-1.png`...): uma linha por cena, 5 momentos do começo ao fim. É o jeito rápido de ver se a câmera anda, se as peças entram na hora e se nada fica parado. Quadro com problema tem o título vermelho e uma caixa vermelha (texto com texto) ou laranja (interface).
+- **Prévia leve:** `npm run render -- <pasta> --previa` faz um mp4 de 360x640 com som (`video-previa.mp4`), para ver o ritmo antes do render final.
+
+### Legenda por cena
+
+`"legenda": false` na cena desliga a legenda só nela (pergunta grande na tela, relógio, final: assim o texto grande e a legenda não repetem a mesma frase). Um objeto muda só nesta cena o que quiser: `"legenda": { "posicao": "cima" }`.
+
 ## Legenda
 
 A legenda sai da narração, sincronizada palavra por palavra.
@@ -120,14 +276,14 @@ Os tempos podem ser segundos ou momentos da fala: `"fim-da-narracao"`, `"palavra
 |---|---|---|
 | `texto` | frase de impacto, título | `texto`, `destaque` (palavras coloridas; `"barulho#2"` marca só a 2ª vez), `destaque2` (palavras na cor destaque2), `corDestaque`, `tamanho` (`p`, `m`, `g`, `gg` ou px), `cor`, `apoio` (usa a fonte de apoio), `caixa` (dentro de um cartão), `maquina` (efeito de digitação) |
 | `etiqueta` | selo pequeno: "Pergunta 1 de 3", "Fato 2" | `texto`, `cor`, `corTexto` |
-| `pergunta` | quiz com alternativas | `pergunta`, `destaque`, `alternativas` (lista), `correta` (posição começando em 0), `revelarEm` (a certa fica colorida com ✓ e as outras apagam com ✗), `letras` (A/B/C, padrão sim), `intervalo` |
-| `cronometro` | contagem regressiva com tique a cada segundo | `segundos`, `comecaEm` (ex.: `"fim-da-narracao"`), `forma` (`circulo`, `barra`, `numero`), `som` (`tique`, `toque`, `nenhum`), `tamanho` |
-| `numero` | número gigante contando até o valor | `ate`, `de`, `prefixo`, `sufixo` (ex.: `%`), `legenda` (texto embaixo), `comecaEm`, `duracaoContagem`, `casas` (decimais), `tamanho`, `cor` |
-| `lista` | itens aparecendo um a um (top 3, passo a passo) | `itens` (texto ou `{ "emoji", "texto" }`), `tempos` (quando cada um aparece; use `"palavra:..."`), `intervalo`, `numerada`, `destacarAtual`, `som` |
+| `pergunta` | quiz com alternativas | `pergunta`, `destaque`, `corDestaque` (cor das palavras destacadas, ex.: `#FF3B5C` para um "NÃO" vermelho), `alternativas` (lista), `tamanhoAlternativas` (px, padrão 62), `correta` (posição começando em 0), `revelarEm` (a certa fica colorida com ✓ e as outras apagam com ✗), `corCerta` (fundo da certa), `letras` (A/B/C, padrão sim), `intervalo`. Para "placa de rodovia", use a peça `placa` |
+| `cronometro` | contagem regressiva com tique a cada segundo | `segundos`, `comecaEm` (ex.: `"fim-da-narracao"`), `forma` (`circulo`, `barra`, `numero`, `velocimetro`: ponteiro descendo até zero), `som` (`tique`, `toque`, `nenhum`), `tamanho` |
+| `numero` | número gigante contando até o valor | `ate`, `de`, `prefixo`, `sufixo` (ex.: `%`), `legenda` (texto embaixo), `comecaEm`, `duracaoContagem`, `casas` (decimais), `tamanho`, `cor`. Numa cena `continua`, ele já aparece no valor final, **a não ser que tenha `comecaEm`** (aí conta de novo, de `de` até `ate`) |
+| `lista` | itens aparecendo um a um (top 3, passo a passo) | `itens` (texto ou `{ "emoji", "texto", "riscarEm", "trocaEm", "emojiDepois" }`: `riscarEm` risca o item e apaga um pouco, `trocaEm` troca o emoji por `emojiDepois`, como ✓ ou ❌ na hora da fala), `tempos` (quando cada um aparece; use `"palavra:..."`), `intervalo`, `numerada`, `destacarAtual`, `som`, `tamanho` (px da letra, padrão 66), `compacta` (cartões mais baixos e juntos) |
 | `grade-emojis` | "ache o diferente" | `emoji`, `diferente`, `linhas`, `colunas`, `posicao` (onde fica o diferente, começando em 0), `revelarEm` (circula o diferente) |
 | `emojis` | sequência de emojis ("adivinhe o filme") | `emojis` (lista), `tamanho`, `tempos`, `intervalo`, `separador` (ex.: `+`, `ou`, `VS`), `som` |
-| `comparacao` | isto ou aquilo, A contra B | `a` e `b` (`{ "emoji", "texto" }`), `meio` (padrão "ou"), `porcentagens` (ex.: `[58, 42]`), `revelarEm` (as barras enchem) |
-| `emoji` | um emoji grande | `emoji`, `tamanho`, `movimento` (`flutuar`, `pulsar`, `girar`, `tremer`, `nenhum`) |
+| `comparacao` | isto ou aquilo, A contra B | `a` e `b` (`{ "emoji", "texto" }`), `meio` (padrão "ou"), `porcentagens` (ex.: `[58, 42]`), `revelarEm` (as barras enchem), `compacta` (~330 px de altura em vez de ~530: cabe com cartão + relógio + placar). Para "letreiro que acende", use a peça `neon` |
+| `emoji` | um emoji grande | `emoji`, `tamanho` (até ~840, a largura útil), `movimento` (`flutuar`, `pulsar`, `girar`, `tremer`, `nenhum`). **O emoji 3D tem 256 px na origem:** acima de ~450 px ele fica borrado. Para o objeto principal de tela cheia, use um cenário, uma peça desenhada ou o emoji plano |
 | `icone` | ícone desenhado (coração, raio, relógio...) | `nome` (lista em lucide.dev/icons, ex.: `heart`, `alarm-clock`), `tamanho`, `cor`, `movimento`, `espessura` |
 | `chamada` | fechamento: "comenta quantas acertou" | `texto`, `emoji` (padrão 👇; `""` para nenhum), `subtexto`, `destaque` |
 | `selo` | estrela estourada com texto, girando ("Você sabia?", "1%", "TOP 3") | `texto` (curto), `escalaTexto` (tamanho fixo, com quebra de linha; use em textos de 2 palavras), `subtexto`, `pontas`, `tamanho`, `cor`, `corTexto`, `girar` |
@@ -138,7 +294,22 @@ Os tempos podem ser segundos ou momentos da fala: `"fim-da-narracao"`, `"palavra
 | `ondas` | ondas que se anulam (cancelamento de ruído) | `fases`, `tempos`, `escala`. Fases: `onda`, `invertida` (aparece a espelhada), `sobe` e `desce` (marcador com seta), `soma` (se aproximam), `reta` (viram linha reta cinza e o movimento para), `dupla` (grave larga e lenta + aguda curtinha e rápida, com 🚗 e 🔔; `emojiGrave`, `emojiAgudo`), `dupla-reta` (a grave vira reta, a aguda só diminui) |
 | `espaco` | respiro entre peças | `altura` (px) |
 | `barra-tempo` | prazo numa barra com uma marca ("10 s" e "40 s"): enche até a marca na cor boa e depois corre até o fim na cor ruim | `ate` (fim, ex.: 40), `marca` (ex.: 10), `rotulo` (padrão `s`), `cheioEm`, `correEm`, `cor`, `corFim`, `largura` |
+| `placar` | placar de giz "MITO: n  VERDADE: n" com um risquinho por ponto | `mito`, `verdade`, `novo` (`mito`/`verdade`: ganha um risco em `novoEm`), `rotuloA`, `rotuloB`, `crescerEm` (cresce no lugar, até 1,35x, sem abrir buraco) |
 | `manchete` | recorte de notícia em papel, torto e preso com fita, para mostrar a fonte de um fato | `titulo` (trechos entre `*asteriscos*` saem em itálico terracota), `data` (etiqueta vermelha), `fonte` (linha pequena acima), `nota` (anotação à mão embaixo), `cor`, `angulo` (padrão -2), `largura` |
+
+### Peças desenhadas para o 2D (03/12/2026)
+
+Todas tocam som sozinhas nos passos (`"som": "nenhum"` desliga) e aceitam `"palavra:X"` nos tempos, inclusive dentro das listas (`locais[].em`, `torres[].em`, `mensagens[].em`).
+
+| Peça | Para quê | Campos |
+|---|---|---|
+| `mapa` | mapa de papel desenhado à mão: a costa se desenha a lápis, a terra ganha hachura, o mar tem ondinhas, alfinetes caem com o nome escrito à mão e uma rota tracejada anda até o destino. Com `camera2d` e `"ponto"`, dá para mergulhar numa região | `forma` (`peninsula`, parecida com a Flórida; `ilha`; `costa`) ou `contorno` (lista de `[x, y]` de 0 a 1), `titulo`, `desenharEm`, `locais` (`[{ "nome", "x", "y", "em", "emoji", "lado" }]`, x e y de 0 a 1 no mapa), `rota` (`{ "pontos": [[x, y]...], "em", "duracao", "cor" }`), `largura` (px, padrão 860; altura 1,2x), `cores` (`papel`, `terra`, `mar`, `tinta`), `som` (padrão `gota`) |
+| `torres` | torres de dinheiro que crescem lado a lado com régua: a comparação de tamanho na cara ("em um dia vendeu mais que o filme") | `torres` (`[{ "valor", "rotulo", "emoji", "em", "cor" }]`), `prefixo` (`"R$ "`), `sufixo` (`" bi"`), `casas`, `altura` (px da mais alta, padrão 680), `duracaoSubida`, `intervalo`, `regua` (padrão sim), `marcas`, `tipo` (`notas` ou `moedas`), `som` (padrão `rolar`; no topo toca `bong`) |
+| `neon` | letreiro de neon que acende piscando e ilumina a cena; na revelação, só o escolhido fica aceso ("REAL" × "INVENTADO") | `texto` ou `textos` (lista), `cor` ou `cores`, `acendeEm`, `escolha` (posição, começa em 0) + `escolhaEm`, `piscar` (falhas leves, padrão sim), `ilumina` (padrão sim), `placa` (placa escura atrás, padrão sim), `tamanho`, `fonte`, `som` (padrão `interruptor`) |
+| `balao` | conversa de mensagens: três pontinhos "digitando" e o balão chega voando do lado de quem manda; as antigas sobem e somem | `mensagens` (`[{ "texto", "lado", "em", "nome", "emoji" }]`), `digitando` (s, padrão 0,8), `intervalo`, `maxVisiveis` (padrão 4), `tamanho`, `cor`, `corDireita`, `som` (padrão `pop`) |
+| `placa` | placa de rodovia verde (borda branca, postes) que chega do horizonte e balança. Vira pergunta com `correta` + `revelarEm` (a certa ganha moldura) | `linhas` (texto ou `{ "texto", "seta", "detalhe" }`; `seta`: `direita`, `esquerda`, `cima`, `diagonal-direita`, `diagonal-esquerda`; `detalhe`: "12 km"), `titulo` ("SAÍDA 3"), `cor` (`verde`, `azul`, `marrom` ou hex), `chegada` (`horizonte`, `cair`, `nenhuma`), `correta`, `revelarEm`, `postes`, `tamanho`, `som` (padrão `whoosh`) |
+| `velocimetro` | velocímetro: o ponteiro sobe até o valor e vibra na zona vermelha ("o hype foi a cem") | `valor`, `de`, `max`, `comecaEm`, `duracaoSubida`, `unidade`, `rotulo`, `casas`, `marcas`, `zonaVermelha` (fração, padrão 0,8), `tremer`, `tamanho` (padrão 560), `som` (padrão `rolar`). Para contagem regressiva, use o `cronometro` com `"forma": "velocimetro"` |
+| `placar-faixas` | placar do fim do quiz: régua de 0 a N que enche e o que cada faixa de acertos quer dizer | `faixas` (`[{ "de", "ate", "texto", "emoji", "cor" }]`), `maximo`, `tempos` (um por faixa, na ordem da lista), `intervalo`, `tamanho`, `som` |
 
 ### Peças soltas: presas a um ponto ou a um objeto 3D
 
@@ -155,7 +326,7 @@ Qualquer peça aceita `ponto` ou `ancora`; uma `etiqueta` com `ancora` vira o r�
 | `marca-x` | X vermelho riscado à mão, um em cada ponto, em cascata (o que foi cortado, desligado ou está errado) | `ancoras` (lista de `[x, y, z]`) ou `pontos` (lista de `[x, y]`), `atraso` (s entre um X e outro, padrão 0.12), `tamanho` (padrão 70), `espessura`, `cor` |
 | `alvo` | alvo vermelho: anéis se desenham, a mira fecha e o anel de fora gira ("é aqui", "quem perde") | `ancora` ou `ponto`, `tamanho` (padrão 220), `cor` |
 
-Extras das soltas: a `anotacao` aceita `riscarEm` (um traço risca o texto, "como quem corrige") e tem halo creme para ler sobre madeira, cerâmica ou papel; a `etiqueta` aceita `tamanho` (px) e `maiusculas: false`; o `carimbo` com `ancora` fica centrado no ponto.
+Extras das soltas: a `anotacao` aceita `riscarEm` (um traço do tamanho da palavra risca o texto, "como quem corrige"), nunca sai da tela (perto da borda, o texto chega para dentro e a seta continua no ponto) e tem halo creme para ler sobre madeira, cerâmica ou papel; a `etiqueta` aceita `tamanho` (px) e `maiusculas: false`; o `carimbo` com `ancora` fica centrado no ponto.
 
 Dica: para achar a `ancora`, pegue a `posicao` do objeto e some a altura dele (o `LISTA.md` de cada pacote dá o tamanho). Confira no `npm run quadros`.
 
@@ -174,6 +345,7 @@ Sem direitos autorais: os da primeira tabela foram gerados no próprio código, 
 | `tambor` | rufar antes de revelar |
 | `suspense` | gancho misterioso (pulso grave, 2 s) |
 | `brilho` | número grande, conquista |
+| `batida` | impacto grave: corte seco, tremor, revelação forte (a câmera 2D já toca sozinha) |
 
 **Sons do Kenney:** gravados, mais "de verdade" que os sintetizados.
 
