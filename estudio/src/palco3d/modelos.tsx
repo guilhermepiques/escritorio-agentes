@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Moeda, Cofrinho, Pote, Tampa, Calendario, Holerite, Recorte, Tampo, ParedeJanela, Caneca, Suculenta, Luminaria, Caderno, Calculadora, Oculos, Lapis } from './real/mesa';
 import { Piso, Poeira, Fio } from './real/comum';
 import { Poste, Celular, Envelope, Brilho, BancoCentral, Arquivo, Banco, Cofre, Plato } from './real/pix';
+import { Pacifico, IlhasAsia, CostaPeru, Vento, NuvemChuva, TermometroRegua, BrasilMaquete } from './real/pacifico';
 import { Cama, Tapete, LuzPonto, Split, Condensadora, Canos, Controle, Termometro, Medidor, CasaCorte, Muro, Cortina, Quadro, Ventilador, Cobertor, Particulas } from './real/casa';
 
 /** Acabamento do objeto inteiro (vem do video.json). */
@@ -508,4 +509,11 @@ export const MODELOS: Record<string, React.FC<PropsModelo>> = {
   'ventilador': Ventilador,
   'cobertor': Cobertor,
   'particulas': Particulas,
+  'pacifico': Pacifico,
+  'ilhas-asia': IlhasAsia,
+  'costa-peru': CostaPeru,
+  'vento': Vento,
+  'nuvem-chuva': NuvemChuva,
+  'termometro-regua': TermometroRegua,
+  'brasil-maquete': BrasilMaquete,
 };

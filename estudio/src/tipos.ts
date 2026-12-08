@@ -52,6 +52,7 @@ export type Legenda = {
   contorno?: number; // px do contorno da letra (0 = sem contorno); padrão tamanho/9
   corContorno?: string; // padrão preto
   corCaixa?: string; // fundo da caixa (padrão: cor do cartão)
+  subir?: number; // px a mais acima da faixa de baixo (abre espaço para um crédito fixo, como o do mapa)
 };
 
 export type Palavra = { texto: string; inicio: number; fim: number; destaque?: boolean };

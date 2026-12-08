@@ -1,0 +1,1 @@
+[out:json][timeout:170];(way["waterway"="river"]["name"~"Tietê|Pinheiros|Tamanduateí"](-23.9,-47.1,-23.3,-46.2);way["natural"="coastline"](-24.1,-47.0,-23.6,-45.9););out geom;

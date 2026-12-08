@@ -1,0 +1,1 @@
+[out:json][timeout:170];(way["leisure"="park"]["name"~"Ibirapuera|Parque do Carmo|Villa-Lobos|Parque Ecológico do Tietê"](-23.8,-46.9,-23.4,-46.3);relation["boundary"="protected_area"]["name"~"Cantareira"](-23.6,-46.8,-23.3,-46.4);way["leisure"="nature_reserve"]["name"~"Cantareira"](-23.6,-46.8,-23.3,-46.4););out geom;

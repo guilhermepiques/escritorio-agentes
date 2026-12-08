@@ -113,7 +113,7 @@ const Visual: React.FC<PropsCena> = ({ cena, legenda, volumes, inicioGlobal, tex
   if (cena.entrada === 'zoom') transicao = { transform: `scale(${interpolate(p, [0, 1], [0.6, 1])})`, opacity: p };
 
   // espaço reservado para a legenda
-  const alturaLegenda = legenda.modo === 'desligada' || !cena.narracao ? 0 : Math.round(legenda.tamanho * 2.5 + 40);
+  const alturaLegenda = legenda.modo === 'desligada' || !cena.narracao ? 0 : Math.round(legenda.tamanho * 2.5 + 40 + (legenda.subir ?? 0));
   const area: React.CSSProperties = {
     position: 'absolute',
     left: SEGURO.esquerda,

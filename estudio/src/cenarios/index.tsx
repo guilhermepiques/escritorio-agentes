@@ -15,6 +15,8 @@ import { Rua } from './rua';
 import { Quarto } from './quarto';
 import { Campo } from './campo';
 import { Espaco } from './espaco';
+import { Gramado } from './gramado';
+import { MapaNoite } from './mapa-noite';
 
 export const CENARIOS: Record<string, React.FC<PropsCenario>> = {
   'estrada': Estrada,
@@ -26,9 +28,11 @@ export const CENARIOS: Record<string, React.FC<PropsCenario>> = {
   'quarto': Quarto,
   'campo': Campo,
   'espaco': Espaco,
+  'gramado': Gramado,
+  'mapa-noite': MapaNoite,
 };
 
-export const HORA_PADRAO: Record<string, Hora> = { estrada: 'por-do-sol', orla: 'noite', piscina: 'dia', papel: 'dia', palco: 'noite', rua: 'dia', quarto: 'dia', campo: 'dia', espaco: 'noite' };
+export const HORA_PADRAO: Record<string, Hora> = { estrada: 'por-do-sol', orla: 'noite', piscina: 'dia', papel: 'dia', palco: 'noite', rua: 'dia', quarto: 'dia', campo: 'dia', espaco: 'noite', gramado: 'noite', 'mapa-noite': 'noite' };
 
 export const Cenario: React.FC<{ cenario: Cenario2D; estilo: Estilo; pose: Pose2D; inicioGlobal: number }> = ({ cenario, pose, inicioGlobal }) => {
   const frame = useCurrentFrame();

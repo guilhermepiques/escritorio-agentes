@@ -13,6 +13,7 @@ type Dados = {
   cor?: string; // cor dos destaques (padrão terracota)
   angulo?: number; // graus (padrão -2)
   largura?: number; // px (padrão 820)
+  escala?: number; // aumenta tudo (letra, papel) por igual: 1,3 = 30% maior (a largura final é largura × escala)
 };
 
 const TERRACOTA = '#c0583a';
@@ -36,7 +37,7 @@ export const Manchete: React.FC<PropsPeca<Dados>> = ({ dados }) => {
   const cor = dados.cor ?? TERRACOTA;
   const nota = interpolate(frame - ini, [12, 24], [0, 1], { ...clamp, easing: Easing.out(Easing.quad) });
   return (
-    <div style={{ display: 'flex', justifyContent: 'center' }}>
+    <div style={{ display: 'flex', justifyContent: 'center', zoom: dados.escala ?? 1 }}>
       <div
         style={{
           width: dados.largura ?? 820,

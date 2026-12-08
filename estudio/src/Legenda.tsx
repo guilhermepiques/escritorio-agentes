@@ -65,7 +65,7 @@ export const Legenda: React.FC<{
       ? { top: SEGURO.topo }
       : config.posicao === 'meio'
         ? { top: 860 }
-        : { bottom: SEGURO.base + 10 };
+        : { bottom: SEGURO.base + 10 + (config.subir ?? 0) };
 
   return (
     <div
@@ -139,7 +139,7 @@ const Editorial: React.FC<{ config: TLegenda; grupo: Grupo; t: number }> = ({ co
   const cor = config.cor ?? '#2b2622';
   const corDestaque = config.corDestaque ?? '#c0583a';
   const posicao: React.CSSProperties =
-    config.posicao === 'baixo' ? { bottom: SEGURO.base + 10 } : config.posicao === 'meio' ? { top: 860 } : { top: SEGURO.topo + 10 };
+    config.posicao === 'baixo' ? { bottom: SEGURO.base + 10 + (config.subir ?? 0) } : config.posicao === 'meio' ? { top: 860 } : { top: SEGURO.topo + 10 };
   return (
     <div data-peca="legenda" style={{ position: 'absolute', left: SEGURO.esquerda + 20, right: SEGURO.direita - 20, ...posicao, display: 'flex', justifyContent: 'center' }}>
       <div

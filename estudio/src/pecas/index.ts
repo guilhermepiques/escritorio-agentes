@@ -39,6 +39,19 @@ import { PlacarFaixas } from './placar-faixas';
 import { Torres } from './torres';
 import { Velocimetro } from './velocimetro';
 import { Texto } from './texto';
+import { DesenhoPeca } from './desenho';
+import { CartaoNumero } from './cartao-numero';
+import { Chute } from './chute';
+import { PlacarLed } from './placar-led';
+import { Taca } from './taca';
+import { Podio } from './podio';
+import { ChuvaCartoes } from './chuva-cartoes';
+import { Bolido } from './bolido';
+import { Aneis } from './aneis';
+import { Clarao } from './clarao';
+import { Alfinete } from './alfinete';
+import { Globo } from './globo';
+import { Regua } from './regua';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const REGISTRO: Record<string, React.FC<PropsPeca<any>>> = {
@@ -76,4 +89,17 @@ export const REGISTRO: Record<string, React.FC<PropsPeca<any>>> = {
   'placa': Placa,
   'velocimetro': Velocimetro,
   'placar-faixas': PlacarFaixas,
+  'desenho': DesenhoPeca,
+  'cartao-numero': CartaoNumero,
+  'chute': Chute,
+  'placar-led': PlacarLed,
+  'taca': Taca,
+  'podio': Podio,
+  'chuva-cartoes': ChuvaCartoes,
+  'bolido': Bolido,
+  'aneis': Aneis,
+  'clarao': Clarao,
+  'alfinete': Alfinete,
+  'globo': Globo,
+  'regua': Regua,
 };

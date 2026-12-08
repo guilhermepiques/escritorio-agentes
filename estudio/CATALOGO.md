@@ -104,8 +104,10 @@ Desenho de tela cheia em camadas (SVG), no lugar do `fundo`. Cada camada anda nu
 | `quarto` | quarto visto de dentro: janela com o céu da hora (nuvens, sol ou lua), cortinas balançando, quadros, relógio com ponteiro andando, prateleira de livros, cama, escrivaninha com abajur e tela acesa, tapete e planta. De dia entra um facho de luz com poeira; à noite o abajur esquenta. Bom para rotina, sono, "em casa" | `parede`, `cama` (cores), `tela` (`false` apaga a tela) |
 | `campo` | campo aberto: morros, casinha, catavento girando, árvores, plantação em linhas, trilha de terra, cerca e capim com flores balançando na frente; pássaros no céu | `figurantes` (padrão nenhum; um número põe gente na trilha), `catavento` (`false` tira), `plantacao` (`false` tira) |
 | `espaco` | espaço: nebulosas que respiram, estrelas em três profundidades (parallax forte), planeta com anéis, lua, satélite cruzando, estrela cadente e asteroides girando na frente. A `hora` não muda nada | `planeta`, `nebulosa` (cores), `asteroides` (`false` tira) |
+| `gramado` | gramado de estádio à noite visto de trás da marca do pênalti: faixas de corte com textura, linhas gastas, gol com rede, arquibancada só como manchas com luzinhas de celular (sem bandeira, faixa ou escudo), 4 torres de refletor com fachos varrendo e mosquitinhos. Pontos úteis: marca `[0.5, 0.797]`, fundo do gol `[0.5, 0.556]` | `grama1`, `grama2`, `ceu`, `gol` (`false` tira) |
+| `mapa-noite` | mapa de cidade à noite em vista de drone, feito de dados abertos do OpenStreetMap (vias em ciano, avenidas grandes mais claras, rios com brilho correndo, parques com pontinhos, mar), céu noturno no terço de cima com estrelas em 3 profundidades e nuvens finas. **Escreve sozinho o crédito "Mapa: © colaboradores do OpenStreetMap"** no canto de baixo à esquerda (use a legenda com `"subir": 50`). Olhando para o alto (câmera `y` -0,25) vira só céu. Projeção em `src/cenarios/mapa-proj.ts` (o "ponto" de cada lugar sai do gerador do vídeo, ver `crescimento/videos/2026-12-07-e-se-meteoro-sao-paulo/gerador/`). Cidade nova: `scripts/mapa-osm/LEIA-ME.md` | `mapa` (`sao-paulo`), `credito` (`false` tira; texto troca), `fundo`, `via`, `grande`, `rio`, `parque` (cores) |
 
-- `hora`: `dia`, `por-do-sol` ou `noite` (muda céu, luz, janelas e neon). Padrões: estrada `por-do-sol`, orla `noite`, piscina `dia`, papel `dia`, palco `noite`, rua `dia`, quarto `dia`, campo `dia`, espaco `noite`.
+- `hora`: `dia`, `por-do-sol` ou `noite` (muda céu, luz, janelas e neon). Padrões: estrada `por-do-sol`, orla `noite`, piscina `dia`, papel `dia`, palco `noite`, rua `dia`, quarto `dia`, campo `dia`, espaco `noite`, gramado e mapa-noite `noite`.
 - `escurecer`: de 0 a 0,85. Escurece o cenário por igual para o texto ler melhor (0,2 a 0,35 costuma bastar).
 - **No vídeo inteiro:** `"cenario"` no nível do vídeo vale para toda cena sem `palco3d`; uma cena com `"cenario": false` volta ao `fundo` do estilo.
 - O cenário não leva `cores` do estilo: escolha cores de peça que contrastem (os quadros mostram).
@@ -251,6 +253,7 @@ A legenda sai da narração, sincronizada palavra por palavra.
 | `contorno`, `corContorno` | contorno da letra em px (`0` = sem contorno, bom para letra escura em fundo claro) |
 | `fonte`, `cor`, `corDestaque`, `maiusculas` | como no visual |
 | `fonteDestaque` | no `editorial`, a fonte das palavras destacadas (padrão `Playfair Display` itálico) |
+| `subir` | px a mais acima da faixa de baixo (abre lugar para um crédito fixo, como o do `mapa-noite`: use 50) |
 
 **Legenda `editorial` (a das referências, recomendada com o palco 3D):**
 - A frase fica no terço de cima, por cima do céu, em letra pequena e escura (Inter).
@@ -310,6 +313,26 @@ Todas tocam som sozinhas nos passos (`"som": "nenhum"` desliga) e aceitam `"pala
 | `placa` | placa de rodovia verde (borda branca, postes) que chega do horizonte e balança. Vira pergunta com `correta` + `revelarEm` (a certa ganha moldura) | `linhas` (texto ou `{ "texto", "seta", "detalhe" }`; `seta`: `direita`, `esquerda`, `cima`, `diagonal-direita`, `diagonal-esquerda`; `detalhe`: "12 km"), `titulo` ("SAÍDA 3"), `cor` (`verde`, `azul`, `marrom` ou hex), `chegada` (`horizonte`, `cair`, `nenhuma`), `correta`, `revelarEm`, `postes`, `tamanho`, `som` (padrão `whoosh`) |
 | `velocimetro` | velocímetro: o ponteiro sobe até o valor e vibra na zona vermelha ("o hype foi a cem") | `valor`, `de`, `max`, `comecaEm`, `duracaoSubida`, `unidade`, `rotulo`, `casas`, `marcas`, `zonaVermelha` (fração, padrão 0,8), `tremer`, `tamanho` (padrão 560), `som` (padrão `rolar`). Para contagem regressiva, use o `cronometro` com `"forma": "velocimetro"` |
 | `placar-faixas` | placar do fim do quiz: régua de 0 a N que enche e o que cada faixa de acertos quer dizer | `faixas` (`[{ "de", "ate", "texto", "emoji", "cor" }]`), `maximo`, `tempos` (um por faixa, na ordem da lista), `intervalo`, `tamanho`, `som` |
+
+### Peças novas de 07/12/2026
+
+| Peça | Para quê | Campos |
+|---|---|---|
+| `desenho` | desenho em traço branco que se desenha (sem marca): `chuteira`, `prancheta` (a jogada se desenha com `extraEm`), `bracadeira` (com "C"), `cartao-amarelo`, `placar`, `janela` (rachadura com `extraEm`), `estrela` | `nome`, `tamanho` (px, 320), `cor`, `duracaoTraco`, `extraEm`, `extraDur`, `girar`, `flutuar` |
+| `cartao-numero` | cartão escuro com borda viva, desenho e número que dispara (rolar + brilho sozinhos) | `ate`, `de`, `prefixo`, `sufixo`, `titulo`, `legenda`, `desenho`, `comecaEm`, `duracaoContagem`, `extraEm`, `largura` (620), `corBorda`, `corFundo`, `som` |
+| `chute` | bola genérica parada num ponto; com `chuteEm` voa em arco até o 2º ponto e a rede estufa. Solta: `pontos: [[bola], [gol]]` | `pontos`, `chuteEm`, `duracao`, `tamanho` |
+| `placar-led` | placar de estádio estilizado (LED, sem logo) que desce do alto; o gol acende | `timeA`, `timeB`, `golsA`, `golsB`, `acendeAEm`, `acendeBEm`, `cor`, `largura` |
+| `taca` | taça genérica dourada de 2 alças, base verde com aros (sem inscrição e sem a forma de taça oficial): sobe, gira o reflexo e brilha | `tamanho` (520), `ouro`, `base`, `sobeEm`, `brilhoEm`, `desfoque` (px, ao fundo), `sombra` |
+| `podio` | colunas que sobem (ranking), com estrela no topo e marca pulsando ("+1?") | `colunas` (`[{ rotulo, valor, em, cor, estrela, marca, marcaEm }]`), `altura`, `intervalo`, `duracaoSubida`, `som` |
+| `chuva-cartoes` | cartões (amarelos) caindo um a um e se empilhando, com "pop" | `quantidade`, `comecaEm`, `intervalo`, `cor`, `largura`, `altura`, `som` |
+| `bolido` | meteoro: rocha facetada com a frente incandescente, cauda e rastro de fumaça que abre em dois; se parte em fragmentos (sem cara de bomba). Solta: `pontos: [[de], [até]]` + `cruzaEm`, `chegaEm`, `parteEm`, `brilhaEm`; ou `modo: "close"` com `ponto` (gira devagar; `predio: true` põe um prédio de 6 andares em traço, para dar escala) | `modo`, `pontos`/`ponto`, `cruzaEm`, `chegaEm`, `parteEm`, `brilhaEm`, `tamanho`, `rastro`, `predio`, `corPredio` |
+| `aneis` | anel de alcance no plano do `mapa-noite` (perspectiva certa), abrindo do centro: tracejado (luz) ou cheio com borda viva (área). `pontos` = 2 referências quaisquer, ex.: `[[0.2, 0.2], [0.8, 0.8]]` | `centro` (km), `raio` (km), `abreEm`, `chegaEm`, `cor`, `tracejado`, `preenchimento`, `pulso` |
+| `clarao` | clarão quente na tela inteira a partir de um `ponto`, e volta | `acendeEm`, `dura`, `cor`, `forca` |
+| `alfinete` | alfinete que crava num `ponto`, com o nome à mão ao lado (toca `gota`) | `nome`, `detalhe`, `lado`, `cor`, `corTexto`, `tamanho`, `som` |
+| `globo` | globo em traço (Natural Earth) girando, com um ponto que pisca | `tamanho` (640), `giro` (graus/s), `longitude`, `inclinacao`, `oceano`, `traco`, `marca` (`[lon, lat]`), `marcaEm`, `corMarca` |
+| `regua` | régua vertical (altura) com marcador subindo até o valor | `max`, `valor`, `passo`, `unidade`, `sobeEm`, `duracao`, `altura`, `cor` |
+
+Extras: o `numero` ganhou `relogio: true` (mostra m:ss contando para cima), `linear: true` (ritmo constante), `terminaEm` (a contagem acaba nessa hora) e `sufixoApoio: true` (sufixo na fonte de apoio, para "ª" em fonte que não tem o sinal); a `manchete` ganhou `escala` (1,25 = 25% maior).
 
 ### Peças soltas: presas a um ponto ou a um objeto 3D
 
@@ -489,6 +512,12 @@ Objeto principal com cara de real, feito no código (`src/palco3d/real/`). Medid
 | `celular` | smartphone grafite sem marca, tela animada de Pix (`modo`, `chaveDe`, `enviarEm`, `confirmacaoEm`, `notificacaoEm`...) | |
 | `envelope` + `brilho-pix` | o "pacote" do Pix com brilho verde-água e rastro | |
 | `banco-central`, `arquivo-chaves`, `banco`, `cofre`, `plato`, `poste-luz`, `fio`, `piso`, `poeira` | cenário de maquete (genérico, sem nome nem logo) | |
+| `pacifico` | maquete do Oceano Pacífico em corte (40 × 8 × 10 m, oeste em x -20, superfície em y 8, frente cortada em z +5): camada quente (laranja) sobre a fria (azul), termoclina clara e superfície com ondas cuja cor mostra a água fria aflorando | `inclinacao` (chaves `{ em, valor }`: 0 plana, 1 piscina inclinada), `elnino` (chaves 0 a 1: a água quente escorre para o leste), `forte` (chaves 0 a 1: mais vermelha e brilhando) |
+| `ilhas-asia`, `costa-peru` | as terras dos dois lados do `pacifico`: ilhas verdes com coqueiros, casinhas e porto (x -29 a -20); morros cor de areia, vila de pescadores, barcos balançando e farol listrado (x 20 a 29) | `costa-peru`: `estrelaEm` (estrelinha de Natal acende no farol) |
+| `vento` | alísios: fitas de ar brancas e setas correndo de leste para oeste sobre o `pacifico` | `forca` (chaves 0 a 1: afina, desacelera e apaga uma a uma) |
+| `nuvem-chuva` | nuvem de chuva cinza, achatada, com traços de chuva | `x` (chaves), `z`, `altura`, `base` (onde a chuva para), `cresce`, `chuva` (chaves 0 a 1), `semente` |
+| `termometro-regua` | régua-termômetro de 5 m (0 a 3 °C) com a coluna vermelha subindo | `valor` (chaves) |
+| `brasil-maquete` | placa do Brasil (Natural Earth) com relevo: Sul verde molhado, Norte e Nordeste cor de terra com rachaduras | `escalaGrau` (m por grau, 0,42), `sulEm`, `secaEm` |
 
 O palco já faz sozinho: sombra de contato nos cantos (`"oclusao"`, `false` desliga), brilho em volta do que acende (`"brilhoLuzes"`) e vinheta leve.
 

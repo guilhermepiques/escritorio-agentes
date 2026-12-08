@@ -26,3 +26,8 @@ Aviso MIT do Fluent Emoji:
 - Modelos baixados (`modelos3d/`, ver `modelos3d/LEIA-ME.md`): pacotes da **Kenney** (kenney.nl). City Kit Suburban, City Kit Commercial, City Kit Roads, Car Kit, Furniture Kit, Nature Kit, Food Kit, Mini Characters e Survival Kit. Licença **CC0 1.0** (domínio público, uso comercial liberado, crédito opcional). O `LICENCA.txt` original fica na pasta de cada pacote.
 - Céus 360° (HDRI) do **Poly Haven** (polyhaven.com) em `modelos3d/hdri/`: spruit_sunrise, kloppenheim_06_puresky, kloofendal_48d_partly_cloudy_puresky, moonless_golf e studio_small_09. Licença **CC0 1.0**.
 - Modelos avulsos baixados na hora (`modelos3d/extra/`): fonte e licença de cada um em `modelos3d/extra/LICENCAS.md`. Ver `modelos3d/FONTES.md`.
+
+## Mapas e dados geográficos (07/12/2026)
+
+- `src/dados/sao-paulo.json` (cenário `mapa-noite`): vias, rios, costa e parques da Grande São Paulo, do **OpenStreetMap** (Overpass API). Licença **ODbL**: o crédito "© colaboradores do OpenStreetMap" fica na tela (o cenário escreve sozinho) e na legenda do post. Como refazer: `scripts/mapa-osm/LEIA-ME.md`.
+- `src/dados/terra.json` (peça `globo`) e `src/dados/brasil.json` (modelo `brasil-maquete`): **Natural Earth** (1:110m e 1:50m), domínio público.

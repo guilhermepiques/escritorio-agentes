@@ -1,0 +1,1 @@
+[out:json][timeout:170];way["highway"="primary"](-23.78,-46.88,-23.38,-46.38);out geom;
