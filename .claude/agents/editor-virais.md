@@ -65,7 +65,8 @@ Para cada id:
 3. **Renderize:** `cd estudio && npm run render -- ../crescimento/videos/<id>`, com timeout de 600000 ms. Leva cerca de 1 minuto. No resumo final, confira:
    - `1080x1920`;
    - `h264 + aac`;
-   - duração entre 15 e 45 s.
+   - duração entre 30 e 50 s (quiz até 55 s);
+   - o 1º quadro já mostra a imagem forte e o gancho, sem fade-in nem tela vazia.
 
    Se aparecer `AVISO` de duração, **não corte nada**: avise o gerente com a duração.
 4. Se der `ERRO NO video.json`, a mensagem diz a cena e o campo errados e lista as opções. Corrija e rode de novo.

@@ -35,7 +35,7 @@ Pode ter, como na fala normal, sem bip e sem bloqueio. Só evite trecho em que o
 
 - **Abre já na frase forte.** Nada de "então, como eu tava falando". Os 2 primeiros segundos decidem.
 - **Uma ideia completa:** começo, virada e fim. O corte termina na risada, na resposta ou na frase de efeito, nunca no meio do raciocínio.
-- **Duração:** a que a história pede, entre **30 e 90 s** (o dono deixou o Tiago decidir). Na dúvida, mais curto.
+- **Duração:** de **30 a 55 s** (regra do dono de 08/12). Nunca mais de 60 s. Se a história não cabe, comece mais tarde, no meio da ação.
 - **Tipos que funcionam:** história engraçada, opinião forte (sem tema proibido), revelação ("eu nunca contei isso"), resposta rápida e boa, discussão leve, conselho prático.
 - **Gancho no topo:** até 8 palavras, em linguagem de TikTok, sem spoiler do final, com 1 a 3 palavras-chave entre `*asteriscos*` (saem em amarelo). Fica os 3 primeiros segundos, em letra grande com contorno, sem caixa.
 - **Visual (padrão do dono, 01/12):** quem fala em tela cheia, sem fundo desfocado; legenda de 3 palavras com a palavra falada em amarelo; pausas longas e "ééé" cortados; som sem fala (motor, risada, cena importante) fica inteiro, salvo se o Tiago pedir para encurtar; zoom dinâmico (pulo de zoom em cada corte de pausa e aproximação nos picos de volume); capa pronta (`capa.jpg`, o melhor quadro com o gancho). O `montar` e o `render-corte` fazem tudo isso sozinhos.

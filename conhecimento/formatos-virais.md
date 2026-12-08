@@ -48,7 +48,7 @@ Formato de cada item:
 ### "E se ... na sua cidade" (mapa animado)
 - Estrutura: "E se <acontecimento> em <cidade>?" → mapa real da cidade, área do efeito crescendo em anéis/camadas com números na tela (raio, tempo, o que sobra) → bairros conhecidos citados → fecho com pergunta "e na sua cidade?". Um vídeo por cidade, ~60–70 s.
 - Por que prende: a pessoa procura a própria cidade e comenta pedindo a dela; o mapa real dá sensação de "é comigo".
-- Visto em: 2026-12-03 — conta nova (1º vídeo em 26/11) chegou a 17,5 mil seguidores em 8 dias com 16 vídeos desse formato (4 mil a 657 mil views cada). O tema dela é bomba nuclear: **nós não usamos armas** (tema proibido); trocar por fenômeno natural/científico com fonte (mar subindo, meteoro, apagão, cheia do rio).
+- Visto em: 2026-12-03 — conta nova (1º vídeo em 26/11) chegou a 17,5 mil seguidores em 8 dias com 16 vídeos desse formato (4 mil a 657 mil views cada). O tema dela é bomba nuclear: **nós não usamos armas** (tema proibido); trocar por fenômeno natural/científico com fonte (mar subindo, meteoro, apagão, cheia do rio). 2026-12-06 — a mesma conta trocou para tsunami e seguiu com 30 mil a 90 mil por vídeo; cópias sem nada de novo (outra arte, mesma ideia) ficaram com 15 a 20 mil ou menos. Diferencial obrigatório: dado real e mapa caprichado.
 - Nossos vídeos: ainda nenhum
 
 ### "Você sobreviveria?" (cenário em 2ª pessoa)
@@ -68,3 +68,12 @@ Formato de cada item:
 - Por que prende: barraco + continuação; comentários pedindo a próxima parte.
 - Visto em: 2026-12-03 — a maior onda de IA no Brasil agora (mediana de 124 mil views na hashtag; episódios de 250 mil a 2,8 mi numa conta de 417 mil seguidores). Exige gerador de vídeo de IA (normalmente pago), é série numerada (o dono não quer) e está saturada, com críticas na imprensa.
 - Nossos vídeos: nenhum
+
+### Quiz "você lembra?" de memes e trends do ano
+- Estrutura: "Você lembra de TODAS as trends de <ano>?" → 8 a 10 trends em ordem de mês, cada uma com dica desenhada (sem rosto real, sem trecho de vídeo alheio) e 3 s para adivinhar → placar no fim.
+- Por que prende: nostalgia recente + teste; dezembro é mês de retrospectiva (a do TikTok saiu em 04/12).
+- Visto em: 2026-12-06 — quiz gringo de memes do mês com 8,7 mi; "tabela de memes 2026" brasileira com 2,4 mi. Funciona até o começo de janeiro.
+- Nossos vídeos: ainda nenhum
+
+### Gameplay de GTA 6 (dicas e segredos) — observado, não é para nós
+- Visto em: 2026-12-06 — o que bomba de GTA 6 (0,3 a 1,7 mi) é gameplay: dica, segredo, "coisas brasileiras no jogo". Nós não usamos imagem do jogo, e nossos 3 animados de GTA 6 ficaram com 52 a 62 views.

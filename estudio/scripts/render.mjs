@@ -841,8 +841,8 @@ async function principal() {
   const dur = props.duracaoTotal;
   console.log(`      duração: ${dur.toFixed(1)} s`);
   const avisos = [];
-  if (dur < 15) avisos.push(`vídeo curto (${dur.toFixed(1)} s): o combinado é de 15 a 45 s`);
-  if (dur > 45) avisos.push(`vídeo longo (${dur.toFixed(1)} s): o combinado é de 15 a 45 s`);
+  if (dur < 15) avisos.push(`vídeo curto (${dur.toFixed(1)} s): o combinado é de 30 a 50 s (quiz até 55)`);
+  if (dur > 55) avisos.push(`vídeo longo (${dur.toFixed(1)} s): o combinado é de 30 a 50 s (quiz até 55), nunca mais de 60`);
 
   console.log('[2/3] Preparando a animação...');
   const serveUrl = await bundle({ entryPoint: join(ESTUDIO, 'src/index.ts'), publicDir: pastaPublica });

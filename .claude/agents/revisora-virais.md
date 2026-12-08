@@ -27,7 +27,7 @@ Para cada id: leia `roteiro.md` e `post.md` em `crescimento/videos/<id>/` e conf
 5. **Post com problema:** falta o lembrete do rótulo de IA, tem link, loja, "#publi" ou hashtag enganosa.
 
 **Pede melhoria (não bloqueia sozinho, mas anote):**
-6. Gancho fraco ou demorado (passa de 2 s ou não dá vontade de ficar).
+6. Gancho fraco ou demorado: a cena 1 não abre na imagem mais forte, tem introdução ou título, ou o gancho não se entende em 1 s. Duração fora de 30–50 s (quiz até 55, cortes 30–55) também entra aqui. Acima de 60 s **bloqueia**.
 7. Mais de 6 palavras na tela numa cena; narração difícil de ler em voz alta (abreviação, símbolo, frase longa).
 8. Quiz sem tempo para pensar, ou final sem chamada para comentar.
 9. Os 3 vídeos do turno parecidos demais entre si.

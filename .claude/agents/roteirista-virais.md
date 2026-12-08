@@ -62,7 +62,9 @@ Como o vídeo termina, a chamada para comentar e como emenda no começo (loop).
 ```
 
 Regras do roteiro:
-- **Gancho em até 2 s**, e ele tem que ser cumprido no vídeo (nada de isca falsa).
+- **Duração:** de 30 a 50 s (quiz até 55 s), nunca mais de 60 s. Uma ideia por vídeo: se não cabe, corte informação.
+- **1º segundo:** a cena 1 abre na imagem mais forte do vídeo, em movimento, com o gancho escrito (até 6 palavras) e a narração começando em 0,0 s na frase que prende. Sem introdução nem título. Escreva 2 ganchos e use o mais forte.
+- **Sem barriga:** algo novo a cada 5 a 8 s (pergunta, "só que...", virada, número). O gancho tem que ser cumprido no vídeo (nada de isca falsa).
 - **Na tela:** até 6 palavras por cena; o texto da tela **complementa** a narração e não precisa repetir tudo.
 - **Destaques na narração:** com a legenda `editorial`, ponha entre `*asteriscos*` o trecho que é a ideia da cena (`"vai poder *desligar a sua usina*"`). Ele aparece em itálico colorido. Use 1 ou 2 por cena.
 - **Câmera de Reels:** em cena 3D, dirija a câmera com os movimentos de "Câmera de Reels" do `estudio/CATALOGO.md` (empurrão, mergulho, órbita, passagem, recuo, corte seco), trocando de ângulo a cada 1,5 a 3 s e chegando no objeto na palavra que fala dele.

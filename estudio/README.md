@@ -52,7 +52,7 @@ npm run render  -- ../crescimento/videos/<id>   # gera o video.mp4
 2. Gera a narração de cada cena com o `edge-tts` e anota o tempo de cada palavra.
 3. Calcula a duração de cada cena: o maior entre a fala + `pausaDepois`, o `duracao` pedido e o que as peças precisam (cronômetro, revelação, contagem...).
 4. Anima com o Remotion, mixa a narração e os efeitos e ajusta o volume ao padrão das redes (-14 LUFS).
-5. Mostra o resumo: resolução, codecs, duração e tempo de renderização. Avisa se o vídeo ficou fora de **15 a 45 s**.
+5. Mostra o resumo: resolução, codecs, duração e tempo de renderização. Avisa se o vídeo ficou abaixo de **15 s** ou acima de **55 s** (o combinado é 30 a 50 s, quiz até 55).
 
 ## Formato do `video.json`
 
@@ -219,7 +219,7 @@ Além das vozes do `edge-tts`, o estúdio fala com as vozes do **Gemini**, do Go
 
 - **Zona segura:** as peças e a legenda ficam longe do topo (230 px), do rodapé (440 px) e da lateral direita (150 px), onde a interface do TikTok e dos Reels cobre a tela.
 - **Sem marca d'água** e **sem música** no arquivo.
-- **Duração:** avisa (não bloqueia) fora de 15 a 45 s.
+- **Duração:** avisa (não bloqueia) abaixo de 15 s ou acima de 55 s.
 
 ## Técnico
 
@@ -247,6 +247,8 @@ Além das vozes do `edge-tts`, o estúdio fala com as vozes do **Gemini**, do Go
   - `src/cenarios/`: os cenários ilustrados do 2D (um por arquivo, registrados em `index.tsx`; desenho comum em `comum.tsx`; gente sem rosto em `figurantes.tsx`);
   - `src/camera2d.ts`: a câmera 2D (as mesmas curvas do palco 3D);
   - `src/palco3d/`: o palco 3D (`Palco3D.tsx`), os modelos (`modelos.tsx`) e as contas de movimento (`anim.ts`);
+  - `src/dados/`: dados geográficos abertos (mapa de São Paulo do OpenStreetMap, continentes e Brasil do Natural Earth); como refazer em `scripts/mapa-osm/LEIA-ME.md`;
+  - `src/palco3d/real/pacifico.tsx`: a maquete do Pacífico em corte do El Niño (e costa, ilhas, vento, nuvens, Brasil);
   - `scripts/render.mjs`: o comando principal;
   - `scripts/tts.py`: a voz;
   - `scripts/gerar-sons.mjs`: os efeitos (`npm run sons -- <nome>` grava só o pedido).

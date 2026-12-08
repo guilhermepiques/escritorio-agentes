@@ -46,7 +46,7 @@ Fonte sem prova fica com `autorização: PENDENTE`: o turno não corta dela. Só
 
 Se a fonte não tiver regra pública clara, escreva o rascunho da mensagem para o dono mandar (DM ou e-mail comercial do podcast):
 - curto, educado, direto;
-- diz o que vai fazer (cortes de 30 a 90 s para TikTok e Reels, com crédito e link do episódio completo);
+- diz o que vai fazer (cortes de 30 a 55 s para TikTok e Reels, com crédito e link do episódio completo);
 - pergunta se pode e se há alguma regra;
 - pede a resposta por escrito.
 

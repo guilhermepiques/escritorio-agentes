@@ -31,8 +31,8 @@ Vale para Carla, Roberto, Samanta, Renata e Edu. Base: `DECISOES.md` (seções 3
 
 ## O que faz um vídeo crescer
 
-- **Gancho em até 2 s**, com texto grande na tela e movimento. Quem não entende em 2 s pula.
-- **15 a 35 s.** Quiz pode ir a 45 s se cada pergunta prender.
+- **Gancho no 1º segundo**, com a imagem mais forte, texto grande na tela e movimento desde o primeiro quadro. Quem não entende em 1 s pula (ver "Retenção" em `preferencias-do-dono.md`).
+- **30 a 50 s** (quiz até 55 s). Nunca mais de 60 s sem pedido do dono.
 - **Motivo para comentar** ("comenta quantas acertou") e **motivo para assistir de novo** (final que emenda no começo, resposta rápida).
 - Texto na tela legível sem som: até **6 palavras por cena**, fonte grande, longe das bordas (a interface do app cobre o topo, o rodapé e a lateral direita).
 - Narração em português do Brasil falado, frases curtas, números por extenso quando soar melhor.
