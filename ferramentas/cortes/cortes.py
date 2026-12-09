@@ -2,7 +2,7 @@
 
   python ferramentas/cortes/cortes.py listar   <url-do-canal> [--n 12]
   python ferramentas/cortes/cortes.py preparar <url-do-episodio> [--modelo large-v3-turbo] [--tudo] [--refazer]
-  python ferramentas/cortes/cortes.py escolher <pasta-do-episodio> 1,3,5 [--data AAAA-MM-DD]
+  python ferramentas/cortes/cortes.py escolher <pasta-do-episodio> 1,3,5 [--data AAAA-MM-DD] [--abertura 3]
   python ferramentas/cortes/cortes.py montar   <pasta-do-video> [--rebaixar] [--sem-ritmo]
   python ferramentas/cortes/cortes.py aplicar  <pasta-do-video> [<pasta> ...]
   python ferramentas/cortes/cortes.py checar   <pasta-do-video> [<pasta> ...]
@@ -15,6 +15,8 @@ preparar baixa SÓ O ÁUDIO do episódio, lê o mapa de "mais repetidos" do YouT
          (tempo de cada palavra: nenhum agente lê) e transcricao.txt (compacta: é o que o Tiago lê).
 escolher pega os trechos escolhidos pelo dono em trechos.json (do Tiago), ajusta início e fim
          às palavras e cria crescimento/videos/<data>-corte-<slug>/roteiro.md de cada um.
+         --abertura N (teste, opcional): o trecho N abre com o melhor momento dele ("abertura": {inicio, fim}
+         em trechos.json, 2 a 3 s) e depois volta ao começo da história. Sem a opção, nada muda.
 montar   baixa SÓ O TRECHO em vídeo (até 1440p), corta as pausas longas e os "ééé" (editado.mp4),
          mantém som sem fala (motor, risada), encurtado só se o roteiro pedir (sem_fala_max), acha rostos, trocas de câmera e quem
          está falando, marca o zoom dinâmico e o momento da capa e grava corte.json, que o estúdio
@@ -325,7 +327,10 @@ def escolher(a):
     info = json.loads((pasta_ep / "info.json").read_text(encoding="utf-8"))
     palavras = carregar_palavras(pasta_ep)
     data = a.data or date.today().isoformat()
-    for n in [int(x) for x in a.numeros.split(",") if x.strip()]:
+    numeros = [int(x) for x in a.numeros.split(",") if x.strip()]
+    if a.abertura is not None and a.abertura not in numeros:
+        falhar(f"--abertura {a.abertura}: esse trecho não está entre os escolhidos ({a.numeros})")
+    for n in numeros:
         t = next((x for x in trechos["trechos"] if int(x["n"]) == n), None)
         if not t:
             falhar(f"não existe o trecho {n} em trechos.json")
@@ -334,6 +339,14 @@ def escolher(a):
         pasta = VIDEOS / vid
         pasta.mkdir(parents=True, exist_ok=True)
         fala = " ".join(p["t"] for p in dentro)
+        # teste "abertura com o melhor momento": só no trecho pedido com --abertura (opcional)
+        linha_abertura = ""
+        if a.abertura == n:
+            ab = t.get("abertura") or falhar(f"o trecho {n} não tem 'abertura' em trechos.json")
+            ab_ini, ab_fim = segundos(ab["inicio"]), segundos(ab["fim"])
+            if not (ini - 0.5 <= ab_ini < ab_fim <= fim + 0.5):
+                falhar(f"a abertura do trecho {n} ({mmss(ab_ini)} a {mmss(ab_fim)}) está fora do trecho")
+            linha_abertura = f"abertura: {mmss(ab_ini)} a {mmss(ab_fim)} ({ab_fim - ab_ini:.1f} s)\n"
         roteiro = f"""# {t['titulo']}
 
 status: rascunho
@@ -343,7 +356,7 @@ fonte: {info['canal']}
 episodio: {info['titulo']}
 link: {info['url']}
 trecho: {mmss(ini)} a {mmss(fim)} ({fim - ini:.1f} s)
-sem_fala_max: {t['sem_fala'] if t.get('sem_fala') is not None else 'sem limite'}
+{linha_abertura}sem_fala_max: {t['sem_fala'] if t.get('sem_fala') is not None else 'sem limite'}
 episodio_pasta: {rel(pasta_ep)}
 
 ## Gancho
@@ -389,8 +402,10 @@ def ler_roteiro(pasta):
     m = re.search(r"^trecho:\s*([\d:.]+)\s+a\s+([\d:.]+)", txt, re.M) or falhar("roteiro.md sem 'trecho: <início> a <fim>'")
     g = re.search(r'^- Na tela:\s*"(.+)"\s*$', txt, re.M)
     s = re.search(r"^sem_fala_max:\s*([\d.]+)", txt, re.M)
+    ab = re.search(r"^abertura:\s*([\d:.]+)\s+a\s+([\d:.]+)", txt, re.M)  # opcional: sem a linha, nada muda
     return {"link": campo("link"), "fonte": campo("fonte"), "episodio_pasta": campo("episodio_pasta"),
             "ini": segundos(m.group(1)), "fim": segundos(m.group(2)), "gancho": g.group(1) if g else "",
+            "abertura": (segundos(ab.group(1)), segundos(ab.group(2))) if ab else None,
             "sem_fala_max": float(s.group(1)) if s else SEM_FALA_PADRAO}  # "sem limite" → None
 
 
@@ -863,6 +878,20 @@ def montar(a):
         tirado = dur_real - sum(b - a for a, b in blocos)
         limite = "inteiro" if r["sem_fala_max"] is None else f"até {r['sem_fala_max']:g} s"
         print(f"[2/4] Ritmo: {len(blocos) - 1} pausas cortadas ({tirado:.1f} s a menos; som sem fala: {limite})...")
+        if not r["abertura"]:
+            editar_ritmo(destino, editado, blocos)
+
+    # teste "abertura com o melhor momento": o momento (tempo do trecho) vai também para o começo do vídeo,
+    # e depois a história corre do início. Sem "abertura:" no roteiro, nada disso acontece.
+    abertura = None
+    if r["abertura"]:
+        fala_ab = [p for p in doTrecho if p["i"] >= r["abertura"][0] - r["ini"] - 0.15
+                   and p["f"] <= r["abertura"][1] - r["ini"] + 0.3]
+        if not fala_ab:
+            falhar("a abertura do roteiro não tem fala transcrita dentro do trecho")
+        abertura = (max(0.0, fala_ab[0]["i"] - 0.08), min(dur_real, fala_ab[-1]["f"] + 0.14))
+        blocos = [abertura] + blocos
+        print(f"      Abertura: {abertura[1] - abertura[0]:.1f} s do melhor momento antes da história.")
         editar_ritmo(destino, editado, blocos)
 
     print("[3/4] Procurando rostos, trocas de câmera e quem está falando...")
@@ -870,14 +899,18 @@ def montar(a):
 
     print("[4/4] Legenda...")
     leg = []
-    for p in doTrecho:
-        texto = limpar(p["t"])
-        if not texto or HESITACAO.match(texto):
-            continue
-        i, f = remapear(p["i"], blocos), remapear(p["f"], blocos)
-        if i is None or f is None:
-            continue
-        leg.append({"texto": texto, "inicio": round(i, 2), "fim": round(max(f, i + 0.08), 2), "p": p.get("p", 1.0)})
+    # com abertura, a fala dela aparece duas vezes: no começo e no lugar dela na história
+    partes = [([abertura], 0.0), (blocos[1:], abertura[1] - abertura[0])] if abertura else [(blocos, 0.0)]
+    for bl, desloc in partes:
+        for p in doTrecho:
+            texto = limpar(p["t"])
+            if not texto or HESITACAO.match(texto):
+                continue
+            i, f = remapear(p["i"], bl), remapear(p["f"], bl)
+            if i is None or f is None:
+                continue
+            i, f = i + desloc, f + desloc
+            leg.append({"texto": texto, "inicio": round(i, 2), "fim": round(max(f, i + 0.08), 2), "p": p.get("p", 1.0)})
     antigo = json.loads((pasta / "corte.json").read_text(encoding="utf-8")) if (pasta / "corte.json").exists() else {}
     dur_final = round(min(duracao, duracao_arquivo(editado) or duracao), 2)
     blocos_r = [[round(x, 3), round(y, 3)] for x, y in blocos]
@@ -1030,6 +1063,7 @@ def main():
     p.add_argument("--tudo", action="store_true"); p.add_argument("--refazer", action="store_true")
     p.set_defaults(f=preparar)
     p = sub.add_parser("escolher"); p.add_argument("pasta"); p.add_argument("numeros"); p.add_argument("--data")
+    p.add_argument("--abertura", type=int, help="nº do trecho que abre com o melhor momento (teste, opcional)")
     p.set_defaults(f=escolher)
     p = sub.add_parser("montar"); p.add_argument("pasta"); p.add_argument("--rebaixar", action="store_true")
     p.add_argument("--sem-ritmo", action="store_true")
