@@ -263,6 +263,61 @@ A legenda sai da narração, sincronizada palavra por palavra.
 - Padrões: `tamanho` 50, `posicao` `cima`, `cor` `#2b2622`, `corDestaque` `#c0583a`.
 - Use com o palco 3D na luz `poeira` e com a câmera deixando céu no alto do quadro.
 
+## Séries numeradas: o molde (aprovado pelo dono em 10/12/2026)
+
+Todo vídeo de série põe `"serie"` no `video.json`. O molde faz o resto sozinho e **é sempre igual: o tema muda, a moldura não**.
+
+```json
+"serie": { "nome": "quiz", "numero": 12 },
+"capa": { "gancho": "Capitais que|todo mundo erra", "simbolo": "🌎" }
+```
+
+| `nome` | Selo | O que o molde liga |
+|---|---|---|
+| `quiz` | QUIZ DO MIOLO #N | fundo azul com bolinhas (`miolo-quiz`), Miolo, voz do Miolo, placar, cronômetro ao lado do Miolo, capa |
+| `explica` | O MIOLO EXPLICA #N | fundo amarelo com listras (`miolo-explica`), Miolo, voz do Miolo, capa |
+| `como-funciona` | COMO FUNCIONA #N | só o selo (3D, sem Miolo); o resto do vídeo segue como sempre |
+
+- **`numero`:** o número do episódio, do contador da série (o Gerson passa). Nunca invente nem repita.
+- **Selo** fixo no topo do primeiro ao último quadro, sem entrar nem sair a cada cena.
+- **Visual fixo:** não ponha `"atalho"` no estilo (o render recusa). O fundo, as cores e a fonte vêm da série.
+- **Voz:** sem `"voz"`, entra a do Miolo (Sadachbia). Não troque.
+- **Lugares fixos:** selo (e placar) no alto; conteúdo no meio; Miolo no canto de baixo à esquerda; **a legenda fica ao lado do Miolo, como a fala dele**. A pilha de peças termina antes da cabeça dele.
+- **Placar (só `quiz`):** `"placar": "2/5"` na cena da pergunta; vale dali em diante, até outra cena mudar. `"placar": false` esconde (na cena final).
+- **Cronômetro (quiz):** sai da pilha sozinho e fica em círculo ao lado do Miolo.
+- **Som de abertura:** o molde põe um "ding" em 0 s, junto com a primeira fala (`"plim": false` desliga).
+- **Capa:** com `"capa"`, o render gera `capa.jpg` no molde (também em `npm run quadros`): série no alto, número gigante, gancho em 1 ou 2 linhas (até 22 letras cada, separadas por `|`; a letra se ajusta para caber sem quebrar) e o Miolo grande. Tudo fica no recorte 3:4 da grade do perfil, longe do contador de views (embaixo à esquerda) e do "Fixado" (em cima à esquerda).
+  - **`simbolo`** (use sempre que o tema tiver um): **um** emoji do tema (🇧🇷, 🌅, 🪐, 🦈...). Ele vai num medalhão à direita e o Miolo, à esquerda, aponta e olha para ele: o tema fica claro até na miniatura. Usa o emoji 3D quando existe; bandeira sai no emoji plano.
+  - `expressao` e `pose` (opcionais): padrão `provocando` + `cintura` no quiz (`apontando` com símbolo) e `surpreso` + `apontando` no explica.
+  - O escritório visual mostra a capa no painel do vídeo, com o botão **Baixar capa**.
+- **Final:** quiz termina com `placar-faixas` ("revanche no #N+1"); explica termina com o gancho do próximo ("#N+1 amanhã"). Corte seco nos dois.
+
+Testes: `exemplos/teste-serie-quiz.json`, `exemplos/teste-serie-explica.json` e `exemplos/teste-miolo-automatico.json` (reações automáticas, olhar e capa com símbolo).
+
+## Mascote Miolo (séries "Quiz do Miolo" e "O Miolo Explica")
+
+O Miolo é o cerebrozinho do canal (folha de referência: `rascunhos/series/miolo-referencia.html`). Ele fica numa camada própria, **no vídeo inteiro**: não entra nem sai a cada cena. Respira, pisca sozinho, dá um pulinho quando troca de expressão e **mexe a boca com a narração**, sílaba por sílaba (a partir do tempo de cada palavra).
+
+- **Nas séries `quiz` e `explica` ele já vem ligado** (ver "Séries numeradas"): só diga o que ele faz em cada cena.
+- **Liga no vídeo:** `"mascote": true` (lugar padrão: canto de baixo à esquerda) ou `{ "x": 0.26, "y": 0.77, "tamanho": 360, "espelhar": false }` (`x` = centro, `y` = altura dos pés, de 0 a 1 na tela; `tamanho` = largura em px).
+- **Em cada cena:** `"mascote": { "expressao": "...", "pose": "...", "trocas": [{ "em": "palavra:X", "expressao": "...", "pose": "..." }] }`. Sem `mascote` na cena, ele continua como estava. `"mascote": false` some só nessa cena.
+- **Expressões:** `normal`, `falando`, `pensando`, `nervoso`, `surpreso`, `acertou`, `errou`, `provocando`, `piscando`.
+- **Poses:** `parado`, `acenando`, `apontando`, `queixo` (mão no queixo), `comemorando` (com confete), `cintura` (mãos na cintura).
+- Enquanto a narração fala, a boca da fala substitui a da expressão (menos no `nervoso`, que fala entre os dentes). Em silêncio, `falando` fecha a boca num sorriso (não fica de boca aberta parada).
+- **Automático (o render faz sozinho, onde o roteiro não disse nada):** o log mostra o que entrou ("Miolo automático: ...").
+  - **cronômetro correndo** → `pensando` + `queixo` (se ele já não estiver pensando ou nervoso);
+  - **revelação da pergunta** numa cena sem expressão própria → `acertou` + `comemorando` e, 1,6 s depois, volta a `normal` + `parado`;
+  - **gesto não atravessa cena:** numa cena sem expressão/pose própria, aceno e comemoração viram `parado`, e `acertou`/`piscando`/`surpreso`/`errou` viram `normal`;
+  - **olhar:** lendo a pergunta (a última frase da fala da cena) e no cronômetro, ele olha para ela; no fim da pergunta e no resto da fala (o "segue o Miolo", por exemplo), olha para quem assiste; em silêncio longo, olha a tela.
+  - **O roteiro sempre manda:** uma troca escrita perto desses momentos cancela a automática, e nunca entram duas trocas a menos de 0,5 s. `"automatico": false` no `mascote` da cena desliga nela; `"mascote": { "automatico": false }` no vídeo desliga tudo.
+- **Voz do Miolo (escolha do dono, 10/12/2026):** sempre esta, em todo vídeo das séries dele:
+  `"voz": { "motor": "gemini", "nome": "Sadachbia", "estilo": "personagem de desenho animado, um cerebrozinho empolgado e brincalhão apresentando um quiz; ritmo natural, volume normal de conversa, nada sussurrado" }`.
+  No "O Miolo Explica", troque só o fim do estilo: "contando uma curiosidade" no lugar de "apresentando um quiz".
+- **Cuidado com o lugar:** ele não entra na conferência de texto. Confira nos quadros se não cobre pergunta, alternativas ou legenda.
+- **Voz provisória (economia da cota do Gemini, 10 pedidos por dia):** `npm run quadros` usa uma voz grátis (edge-tts) no lugar da Sadachbia enquanto a narração ainda muda; o render final e a `--previa` (que pode ir para o dono) usam o Gemini (1 pedido por vídeo). Se a fala exata já está no cache do Gemini, os quadros usam a de verdade, de graça. `--voz-final` força o Gemini nos quadros; `--voz-provisoria` no render final de um `video.json` é recusado (o vídeo de postar sai sempre com a voz do Miolo).
+
+Teste: `exemplos/teste-miolo.json`.
+
 ## Peças
 
 Cada cena empilha peças de cima para baixo. Toda peça aceita:

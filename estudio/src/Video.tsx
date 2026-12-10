@@ -15,6 +15,8 @@ import { Cena } from './Cena';
 import { ContextoEmoji3D } from './EmojiArte';
 import { fonte } from './estilos/fontes';
 import { Conferencia, type ConfigConferencia } from './Conferencia';
+import { CamadaMiolo } from './Miolo';
+import { CamadaSerie, ContextoMolde } from './Serie';
 
 /** Transições oficiais do Remotion: a cena nova entra por cima da anterior (0,4 s de sobreposição). */
 export const QUADROS_TRANSICAO = 12;
@@ -46,7 +48,7 @@ const DesfoqueTransicoes: React.FC<{ janelas: Array<[number, number]>; children:
   );
 };
 
-export const Video: React.FC<PropsVideo & { textos?: string[]; conferir?: ConfigConferencia }> = ({ cenas, legenda, volumes, textos, emoji3d, conferir }) => {
+export const Video: React.FC<PropsVideo & { textos?: string[]; conferir?: ConfigConferencia }> = ({ cenas, legenda, volumes, textos, emoji3d, conferir, mascote, serie, molde }) => {
   const { fps } = useVideoConfig();
   // carrega as fontes usadas antes do primeiro quadro
   cenas.forEach((c) => {
@@ -90,6 +92,7 @@ export const Video: React.FC<PropsVideo & { textos?: string[]; conferir?: Config
 
   return (
     <ContextoEmoji3D.Provider value={emoji3d ?? {}}>
+      <ContextoMolde.Provider value={molde ?? { topo: 0, base: 0 }}>
       <AbsoluteFill style={{ background: '#000' }}>
         {janelas.length ? (
           <DesfoqueTransicoes janelas={janelas}>
@@ -98,8 +101,11 @@ export const Video: React.FC<PropsVideo & { textos?: string[]; conferir?: Config
         ) : (
           <TransitionSeries>{itens}</TransitionSeries>
         )}
+        {serie ? <CamadaSerie serie={serie} cenas={cenas} /> : null}
+        {mascote ? <CamadaMiolo cenas={cenas} config={mascote} /> : null}
         {conferir ? <Conferencia config={conferir} /> : null}
       </AbsoluteFill>
+      </ContextoMolde.Provider>
     </ContextoEmoji3D.Provider>
   );
 };

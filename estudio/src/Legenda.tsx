@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { spring, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Estilo, Legenda as TLegenda, Palavra } from './tipos';
 import { fonte, fonteVariante } from './estilos/fontes';
 import { SEGURO } from './util';
+import { ContextoMolde } from './Serie';
 
 type Grupo = { palavras: Palavra[]; inicio: number; fim: number };
 
@@ -38,6 +39,7 @@ export const Legenda: React.FC<{
 }> = ({ config, estilo, palavras, texto }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
+  const molde = useContext(ContextoMolde);
   const t = frame / fps;
   if (config.modo === 'desligada' || !palavras.length) return null;
 
@@ -62,7 +64,7 @@ export const Legenda: React.FC<{
 
   const posicao: React.CSSProperties =
     config.posicao === 'cima'
-      ? { top: SEGURO.topo }
+      ? { top: SEGURO.topo + molde.topo }
       : config.posicao === 'meio'
         ? { top: 860 }
         : { bottom: SEGURO.base + 10 + (config.subir ?? 0) };
@@ -72,8 +74,9 @@ export const Legenda: React.FC<{
       data-peca="legenda"
       style={{
         position: 'absolute',
-        left: SEGURO.esquerda,
-        right: SEGURO.direita - 40,
+        // molde da série com o Miolo: a legenda de baixo fica ao lado dele, como a fala dele
+        left: config.posicao === 'baixo' && molde.legenda ? molde.legenda.esquerda : SEGURO.esquerda,
+        right: SEGURO.direita - (config.posicao === 'baixo' && molde.legenda ? 0 : 40),
         ...posicao,
         display: 'flex',
         justifyContent: 'center',
@@ -134,14 +137,15 @@ export const Legenda: React.FC<{
  * *asteriscos* na narração saem numa serifada itálica cor de terracota, um pouco maiores.
  */
 const Editorial: React.FC<{ config: TLegenda; grupo: Grupo; t: number }> = ({ config, grupo, t }) => {
+  const molde = useContext(ContextoMolde);
   const normal = fonteVariante(config.fonte ?? 'Inter', '700');
   const destaque = fonteVariante(config.fonteDestaque ?? 'Playfair Display', '700', 'italic');
   const cor = config.cor ?? '#2b2622';
   const corDestaque = config.corDestaque ?? '#c0583a';
   const posicao: React.CSSProperties =
-    config.posicao === 'baixo' ? { bottom: SEGURO.base + 10 + (config.subir ?? 0) } : config.posicao === 'meio' ? { top: 860 } : { top: SEGURO.topo + 10 };
+    config.posicao === 'baixo' ? { bottom: SEGURO.base + 10 + (config.subir ?? 0) } : config.posicao === 'meio' ? { top: 860 } : { top: SEGURO.topo + molde.topo + 10 };
   return (
-    <div data-peca="legenda" style={{ position: 'absolute', left: SEGURO.esquerda + 20, right: SEGURO.direita - 20, ...posicao, display: 'flex', justifyContent: 'center' }}>
+    <div data-peca="legenda" style={{ position: 'absolute', left: config.posicao === 'baixo' && molde.legenda ? molde.legenda.esquerda : SEGURO.esquerda + 20, right: SEGURO.direita - 20, ...posicao, display: 'flex', justifyContent: 'center' }}>
       <div
         style={{
           fontSize: config.tamanho,

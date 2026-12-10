@@ -1,0 +1,64 @@
+{
+  "titulo": "Teste do molde: Quiz do Miolo",
+  "serie": { "nome": "quiz", "numero": 1 },
+  "capa": { "gancho": "Planetas que|quase ninguém acerta" },
+  "cenas": [
+    {
+      "narracao": "Esquenta o miolo aí: duas perguntas sobre o espaço. Conta seus acertos.",
+      "mascote": { "expressao": "provocando", "pose": "cintura", "trocas": [{ "em": "palavra:Conta", "expressao": "normal", "pose": "acenando" }] },
+      "pecas": [{ "tipo": "texto", "texto": "2 perguntas sobre o espaço", "destaque": ["2"], "tamanho": "g" }]
+    },
+    {
+      "narracao": "Qual é o maior planeta do Sistema Solar?",
+      "entrada": "deslizar",
+      "placar": "1/2",
+      "mascote": { "expressao": "pensando", "pose": "queixo", "trocas": [{ "em": "fim-da-narracao", "expressao": "nervoso", "pose": "parado" }] },
+      "pecas": [
+        { "tipo": "pergunta", "pergunta": "Maior planeta do Sistema Solar?", "alternativas": ["Saturno", "Júpiter", "Netuno"], "correta": 1 },
+        { "tipo": "cronometro", "segundos": 3, "comecaEm": "fim-da-narracao", "forma": "barra" }
+      ]
+    },
+    {
+      "narracao": "Júpiter! Cabem mais de mil Terras dentro dele.",
+      "entrada": "continua",
+      "mascote": { "expressao": "acertou", "pose": "comemorando" },
+      "efeitos": [{ "som": "acerto", "em": 0 }],
+      "pecas": [{ "tipo": "pergunta", "pergunta": "Maior planeta do Sistema Solar?", "alternativas": ["Saturno", "Júpiter", "Netuno"], "correta": 1, "revelarEm": 0 }]
+    },
+    {
+      "narracao": "Agora a difícil. Segue o Miolo, que amanhã tem o nível dois. Qual planeta gira deitado de lado?",
+      "entrada": "deslizar",
+      "placar": "2/2",
+      "mascote": { "expressao": "nervoso", "pose": "parado", "trocas": [{ "em": "palavra:Segue", "expressao": "piscando", "pose": "acenando" }, { "em": "palavra:Qual", "expressao": "pensando", "pose": "queixo" }] },
+      "pecas": [
+        { "tipo": "pergunta", "pergunta": "Qual planeta gira deitado?", "alternativas": ["Marte", "Netuno", "Urano"], "correta": 2 },
+        { "tipo": "cronometro", "segundos": 3, "comecaEm": "fim-da-narracao", "forma": "barra" }
+      ]
+    },
+    {
+      "narracao": "Urano! Ele é tão inclinado que roda quase deitado.",
+      "entrada": "continua",
+      "mascote": { "expressao": "surpreso", "pose": "apontando" },
+      "efeitos": [{ "som": "acerto", "em": 0 }],
+      "pecas": [{ "tipo": "pergunta", "pergunta": "Qual planeta gira deitado?", "alternativas": ["Marte", "Netuno", "Urano"], "correta": 2, "revelarEm": 0 }]
+    },
+    {
+      "narracao": "Quantas você acertou?",
+      "entrada": "deslizar",
+      "placar": false,
+      "mascote": { "expressao": "acertou", "pose": "comemorando" },
+      "pausaDepois": 1.6,
+      "pecas": [
+        {
+          "tipo": "placar-faixas",
+          "maximo": 2,
+          "faixas": [
+            { "de": 2, "ate": 2, "texto": "gênio", "emoji": "🧠" },
+            { "de": 1, "ate": 1, "texto": "quase lá", "emoji": "👀" },
+            { "de": 0, "ate": 0, "texto": "revanche no #2", "emoji": "🔁" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -5,6 +5,18 @@
     "fundo": { "tipo": "bolinhas", "movimento": true },
     "animacao": "pop", "contorno": 0, "sombra": "dura", "cantos": 28, "maiusculas": false
   },
+  "miolo-quiz": {
+    "cores": { "fundo": "#BFE8FF", "fundo2": "#A6DCFA", "texto": "#2B1B2E", "destaque": "#E0457B", "destaque2": "#3D7BFF", "contorno": "#2B1B2E", "cartao": "#FFFFFF", "cartaoTexto": "#2B1B2E" },
+    "fonte": "Baloo 2", "fonteApoio": "Baloo 2",
+    "fundo": { "tipo": "bolinhas", "movimento": true },
+    "animacao": "pop", "contorno": 0, "sombra": "dura", "cantos": 28, "maiusculas": false
+  },
+  "miolo-explica": {
+    "cores": { "fundo": "#FFF0C2", "fundo2": "#FFE39A", "texto": "#2B1B2E", "destaque": "#E0457B", "destaque2": "#3D7BFF", "contorno": "#2B1B2E", "cartao": "#FFFFFF", "cartaoTexto": "#2B1B2E" },
+    "fonte": "Baloo 2", "fonteApoio": "Baloo 2",
+    "fundo": { "tipo": "listras", "movimento": true },
+    "animacao": "pop", "contorno": 0, "sombra": "dura", "cantos": 28, "maiusculas": false
+  },
   "neon": {
     "cores": { "fundo": "#0E0B1F", "fundo2": "#1D1640", "texto": "#FFFFFF", "destaque": "#C8FF3D", "destaque2": "#FF3DA8", "contorno": "#000000", "cartao": "#1D1640", "cartaoTexto": "#FFFFFF" },
     "fonte": "Anton", "fonteApoio": "Archivo Black",

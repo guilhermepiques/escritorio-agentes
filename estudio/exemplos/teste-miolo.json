@@ -1,0 +1,46 @@
+{
+  "titulo": "Teste do Miolo (mascote): expressões, poses e boca com a fala",
+  "voz": { "nome": "antonio", "velocidade": 3 },
+  "estilo": { "atalho": "pop", "cores": { "fundo": "#BFE8FF", "fundo2": "#A6DCFA" } },
+  "legenda": { "modo": "karaoke", "palavrasPorVez": 3, "posicao": "cima", "tamanho": 64 },
+  "mascote": { "x": 0.26, "y": 0.77, "tamanho": 360 },
+  "cenas": [
+    {
+      "narracao": "Esquenta o miolo aí: três perguntas, conta seus acertos.",
+      "mascote": { "expressao": "provocando", "pose": "cintura", "trocas": [{ "em": "palavra:três", "expressao": "normal", "pose": "acenando" }] },
+      "pecas": [
+        { "tipo": "etiqueta", "texto": "QUIZ DO MIOLO #1" },
+        { "tipo": "texto", "texto": "3 perguntas. Conta os acertos.", "destaque": ["3"], "tamanho": "g" }
+      ]
+    },
+    {
+      "narracao": "Qual é o maior planeta do Sistema Solar?",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "pensando", "pose": "queixo", "trocas": [{ "em": "fim-da-narracao", "expressao": "nervoso", "pose": "parado" }] },
+      "pecas": [
+        { "tipo": "etiqueta", "texto": "QUIZ DO MIOLO #1" },
+        { "tipo": "pergunta", "pergunta": "Maior planeta do Sistema Solar?", "alternativas": ["Saturno", "Júpiter", "Netuno"], "correta": 1 },
+        { "tipo": "cronometro", "segundos": 3, "comecaEm": "fim-da-narracao", "forma": "barra" }
+      ]
+    },
+    {
+      "narracao": "Júpiter! Cabem mais de mil Terras dentro dele.",
+      "entrada": "continua",
+      "mascote": { "expressao": "acertou", "pose": "comemorando", "trocas": [{ "em": "palavra:Cabem", "expressao": "surpreso", "pose": "apontando" }] },
+      "efeitos": [{ "som": "acerto", "em": 0 }],
+      "pecas": [
+        { "tipo": "etiqueta", "texto": "QUIZ DO MIOLO #1" },
+        { "tipo": "pergunta", "pergunta": "Maior planeta do Sistema Solar?", "alternativas": ["Saturno", "Júpiter", "Netuno"], "correta": 1, "revelarEm": 0 }
+      ]
+    },
+    {
+      "narracao": "Essa derruba quase todo mundo. Segue o Miolo: amanhã tem o nível dois.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "errou", "pose": "parado", "trocas": [{ "em": "palavra:Segue", "expressao": "piscando", "pose": "acenando" }] },
+      "pecas": [
+        { "tipo": "etiqueta", "texto": "QUIZ DO MIOLO #1" },
+        { "tipo": "texto", "texto": "Amanhã: nível 2", "destaque": ["nível 2"], "tamanho": "g" }
+      ]
+    }
+  ]
+}

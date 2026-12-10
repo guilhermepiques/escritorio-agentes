@@ -128,7 +128,33 @@ export type Camera2D = {
 /** Cenário ilustrado (src/cenarios/): camadas em SVG com parallax. */
 export type Cenario2D = { nome: string; hora?: 'dia' | 'por-do-sol' | 'noite'; escurecer?: number; [campo: string]: unknown };
 
+/** Mascote Miolo (src/Miolo.tsx). */
+export type ExpressaoMiolo = 'normal' | 'falando' | 'pensando' | 'nervoso' | 'surpreso' | 'acertou' | 'errou' | 'provocando' | 'piscando';
+export type PoseMiolo = 'parado' | 'acenando' | 'apontando' | 'queixo' | 'comemorando' | 'cintura';
+/** Onde o Miolo fica no vídeo todo: x do centro e y dos pés (0 a 1 na tela), largura em px. */
+export type ConfigMascote = {
+  x: number;
+  y: number;
+  tamanho: number;
+  espelhar?: boolean;
+  /** Trechos (s, no vídeo todo) em que ele olha para o conteúdo da tela em vez de para quem assiste (render.mjs calcula). */
+  olhar?: Array<[number, number]>;
+};
+/** O que o Miolo faz numa cena (tempos das trocas em s, contados do começo da cena). */
+export type MascoteCena = {
+  expressao?: ExpressaoMiolo;
+  pose?: PoseMiolo;
+  /** `auto`: posta pelo render (reação automática); `leve`: pulinho menor, para voltar ao normal sem chamar atenção. */
+  trocas?: Array<{ em: number; expressao?: ExpressaoMiolo; pose?: PoseMiolo; auto?: boolean; leve?: boolean }>;
+  esconder?: boolean;
+};
+
+/** Série numerada (src/Serie.tsx): selo fixo no topo e, no quiz, o placar. */
+export type ConfigSerie = { nome: 'quiz' | 'explica' | 'como-funciona'; titulo: string; numero: number; placar: boolean };
+
 export type Cena = {
+  placar?: string | false; // placar da série ("2/5") a partir desta cena; false esconde
+  mascote?: MascoteCena; // o que o Miolo faz nesta cena (só com "mascote" ligado no vídeo)
   palco3d?: Palco3D;
   cenario?: Cenario2D; // cenário ilustrado no lugar do fundo (src/cenarios/)
   camera2d?: Camera2D; // câmera 2D: zoom, pan e giro sobre o cenário
@@ -148,6 +174,9 @@ export type PropsVideo = {
   volumes: { narracao: number; efeitos: number };
   cenas: Cena[];
   duracaoTotal: number;
+  mascote?: ConfigMascote; // liga o Miolo no vídeo todo
+  serie?: ConfigSerie; // série numerada: selo e placar fixos
+  molde?: { topo: number; base: number; legenda?: { esquerda: number } }; // espaço reservado pelo molde (ver ContextoMolde em Serie.tsx)
   emoji3d?: Record<string, string>; // emoji → arquivo em public (emojis 3D disponíveis)
 };
 

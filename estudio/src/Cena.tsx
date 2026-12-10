@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { AbsoluteFill, Audio, Sequence, interpolate, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import type { Cena as TCena, Legenda as TLegenda, Peca } from './tipos';
 import { Fundo } from './Fundo';
@@ -12,6 +12,7 @@ import { CameraMotionBlur } from '@remotion/motion-blur';
 import { ALTURA, LARGURA, poseCamera2D, projetar2D, transformCamera } from './camera2d';
 import { Cenario } from './cenarios';
 import { NoCenario, type ConfigNoCenario } from './NoCenario';
+import { ContextoMolde } from './Serie';
 
 type V3 = [number, number, number];
 
@@ -112,14 +113,16 @@ const Visual: React.FC<PropsCena> = ({ cena, legenda, volumes, inicioGlobal, tex
   if (cena.entrada === 'subir') transicao = { transform: `translateY(${(1 - p) * 1920}px)` };
   if (cena.entrada === 'zoom') transicao = { transform: `scale(${interpolate(p, [0, 1], [0.6, 1])})`, opacity: p };
 
-  // espaço reservado para a legenda
+  // espaço reservado para a legenda e para o molde da série (selo no topo, Miolo embaixo)
+  const molde = useContext(ContextoMolde);
   const alturaLegenda = legenda.modo === 'desligada' || !cena.narracao ? 0 : Math.round(legenda.tamanho * 2.5 + 40 + (legenda.subir ?? 0));
   const area: React.CSSProperties = {
     position: 'absolute',
     left: SEGURO.esquerda,
     right: SEGURO.direita,
-    top: SEGURO.topo + (legenda.posicao === 'cima' ? alturaLegenda : 0),
-    bottom: SEGURO.base + (legenda.posicao === 'baixo' ? alturaLegenda : 0),
+    top: SEGURO.topo + molde.topo + (legenda.posicao === 'cima' ? alturaLegenda : 0),
+    // com o Miolo, a legenda de baixo fica ao lado dele (dentro do espaço já reservado para ele)
+    bottom: Math.max(SEGURO.base + (legenda.posicao === 'baixo' && !molde.legenda ? alturaLegenda : 0), molde.base),
     display: 'flex',
     flexDirection: 'column',
     justifyContent: 'center',

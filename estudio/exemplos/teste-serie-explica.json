@@ -1,0 +1,34 @@
+{
+  "titulo": "Teste do molde: O Miolo Explica",
+  "serie": { "nome": "explica", "numero": 1 },
+  "capa": { "gancho": "Um dia maior|que um ano" },
+  "cenas": [
+    {
+      "narracao": "Em Vênus, um dia dura mais que um ano.",
+      "mascote": { "expressao": "surpreso", "pose": "parado" },
+      "pecas": [{ "tipo": "texto", "texto": "Em Vênus, 1 dia dura mais que 1 ano", "destaque": ["1 dia", "1 ano"], "tamanho": "g" }]
+    },
+    {
+      "narracao": "Segura essa: Vênus gira tão devagar que uma volta nele mesmo leva duzentos e quarenta e três dias da Terra.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "falando", "pose": "apontando" },
+      "pecas": [{ "tipo": "numero", "ate": 243, "sufixo": " dias", "legenda": "1 volta de Vênus nele mesmo", "comecaEm": "palavra:duzentos" }]
+    },
+    {
+      "narracao": "Todo dia um fato desses: segue o Miolo. E a volta inteira em torno do Sol? Só duzentos e vinte e cinco dias.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "piscando", "pose": "acenando", "trocas": [{ "em": "palavra:volta", "expressao": "falando", "pose": "apontando" }] },
+      "pecas": [{ "tipo": "manchete", "fonte": "NASA", "titulo": "Vênus: 1 dia = *243 dias*, 1 ano = *225 dias*", "nota": "o dia passa do ano" }]
+    },
+    {
+      "narracao": "E tem um planeta que gira deitado. Amanhã, no Miolo Explica dois.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "piscando", "pose": "parado" },
+      "pausaDepois": 1.2,
+      "pecas": [
+        { "tipo": "texto", "texto": "E tem um planeta que gira deitado…", "tamanho": "g" },
+        { "tipo": "etiqueta", "texto": "#2 amanhã" }
+      ]
+    }
+  ]
+}

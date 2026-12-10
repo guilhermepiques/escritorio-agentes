@@ -41,6 +41,7 @@ npm run render  -- ../crescimento/videos/<id>   # gera o video.mp4
   - `--previa` (com `render`): em vez do vídeo final, uma prévia leve de 360x640 com som, `<nome>-previa.mp4`, para ver o ritmo e o movimento com o arquivo leve (bom para mandar ao dono pelo celular);
   - `--sem-conferencia` pula a conferência de texto e a folha de movimento (economiza de 6 a 30 s);
   - `--fim 0.95` muda em que ponto de cada cena sai o quadro do `quadros.png` (padrão 0,8).
+  - **voz do Gemini nos quadros:** `npm run quadros` usa uma voz provisória grátis (edge-tts) no lugar do Gemini, para não gastar a cota enquanto a narração muda; o render final e a `--previa` usam o Gemini. `--voz-final` força o Gemini nos quadros; `--voz-provisoria` usa a provisória numa prévia ou num teste (num `video.json`, o render final recusa).
 - **`npm run vozes`** gera uma amostra de cada voz em `saida/vozes/`.
 - **`npm run sons`** gera de novo os efeitos sonoros em `public/sons/`.
 

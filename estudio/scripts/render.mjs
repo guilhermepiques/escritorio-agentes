@@ -6,6 +6,9 @@
 // Opções: --saida <arquivo.mp4>   --sem-cache (gera as vozes de novo)
 //         --previa (em vez do vídeo final, uma prévia leve de 360x640 para ver o movimento)
 //         --sem-conferencia (pula a conferência de texto e a folha de movimento)
+//         --voz-final / --voz-provisoria: os quadros usam uma voz provisória grátis (edge-tts) no lugar do
+//         Gemini, para não gastar a cota de 10 pedidos por dia enquanto a narração ainda muda. O render (e a
+//         prévia, que pode ir para o dono) usa o Gemini. Se a fala exata já está no cache do Gemini, usa a de verdade.
 // Formato do video.json: README.md. Cardápio de peças, estilos e vozes: CATALOGO.md.
 
 import { bundle } from '@remotion/bundler';
@@ -89,6 +92,8 @@ const FRACAO_QUADRO = args.includes('--fim') ? parseFloat(args[args.indexOf('--f
 const semCache = args.includes('--sem-cache');
 const previa = args.includes('--previa');
 const semConferencia = args.includes('--sem-conferencia');
+const vozProvisoria = args.includes('--voz-provisoria') || (soQuadros && !args.includes('--voz-final'));
+let usouVozProvisoria = false;
 const iSaida = args.indexOf('--saida');
 const saidaPedida = iSaida >= 0 ? args[iSaida + 1] : undefined;
 const entradaArg = args.find((a, i) => !a.startsWith('--') && (iSaida < 0 || i !== iSaida + 1) && (!args.includes('--fim') || i !== args.indexOf('--fim') + 1));
@@ -182,15 +187,24 @@ function gerarVoz(texto, voz, pastaCache) {
 function gerarVozesGemini(grupos, pastaCache) {
   const resultados = new Map();
   for (const [chaveGrupo, { voz, textos }] of grupos) {
-    const chave = sha(JSON.stringify(['gemini', voz.id, voz.estilo, textos, process.env.ESTUDIO_TESTE_SEM_GEMINI ?? '']));
+    const chaveReal = sha(JSON.stringify(['gemini', voz.id, voz.estilo, textos, process.env.ESTUDIO_TESTE_SEM_GEMINI ?? '']));
+    const temReal = !semCache && existsSync(join(pastaCache, `gemini-${chaveReal}`, 'resultado.json'));
+    // voz provisória: mesma fala, lida pelo edge-tts e cortada do mesmo jeito (os tempos ficam parecidos)
+    const provisoria = vozProvisoria && !temReal;
+    const chave = provisoria ? sha(JSON.stringify(['provisoria', voz.id, voz.estilo, textos])) : chaveReal;
     const pasta = join(pastaCache, `gemini-${chave}`);
     const arq = join(pasta, 'resultado.json');
+    if (provisoria) {
+      usouVozProvisoria = true;
+      console.log(`      voz provisória (edge-tts, grátis) no lugar do Gemini ${voz.id}: o Gemini só entra no render final`);
+    } else if (temReal) console.log(`      voz do Gemini (${voz.id}): já estava pronta (cache, sem gastar cota)`);
     if (semCache || !existsSync(arq)) {
       mkdirSync(pasta, { recursive: true });
       const pedido = join(pasta, 'pedido.json');
       writeFileSync(pedido, JSON.stringify({ voz: voz.id, estilo: voz.estilo, textos }), 'utf8');
-      console.log(`      voz do Gemini (${voz.id}): ${textos.length} cenas num pedido só...`);
-      const r = spawnSync('python', [join(ESTUDIO, 'scripts/voz_gemini.py'), '--entrada', pedido, '--saida', pasta], { encoding: 'utf8' });
+      if (!provisoria) console.log(`      voz do Gemini (${voz.id}): ${textos.length} cenas num pedido só (gasta 1 dos 10 pedidos do dia)...`);
+      const env = provisoria ? { ...process.env, ESTUDIO_TESTE_SEM_GEMINI: '1' } : process.env;
+      const r = spawnSync('python', [join(ESTUDIO, 'scripts/voz_gemini.py'), '--entrada', pedido, '--saida', pasta], { encoding: 'utf8', env });
       if (r.status !== 0) throw new Error(`Falha na voz do Gemini: ${(r.stderr || r.stdout || r.error || '').toString().trim().split(/\r?\n/).slice(-3).join(' ')}`);
     }
     resultados.set(chaveGrupo, JSON.parse(readFileSync(arq, 'utf8')).cenas);
@@ -564,10 +578,243 @@ function carregarJson() {
   }
 }
 
+// ---------- mascote Miolo (src/Miolo.tsx) ----------
+
+const EXPRESSOES_MIOLO = ['normal', 'falando', 'pensando', 'nervoso', 'surpreso', 'acertou', 'errou', 'provocando', 'piscando'];
+const POSES_MIOLO = ['parado', 'acenando', 'apontando', 'queixo', 'comemorando', 'cintura'];
+
+/** "mascote" do vídeo: liga o Miolo. true = lugar padrão; ou { x, y, tamanho, espelhar, automatico }. */
+function montarMascote(m) {
+  if (m === undefined || m === false) return undefined;
+  const padrao = { x: 0.24, y: 0.76, tamanho: 340 };
+  if (m === true) return padrao;
+  if (!ehObjeto(m)) falhar('"mascote" do vídeo é true (lugar padrão) ou { "x", "y", "tamanho", "espelhar", "automatico" }');
+  for (const [k, v] of Object.entries(m)) {
+    if (!['x', 'y', 'tamanho', 'espelhar', 'automatico'].includes(k)) falhar(`mascote.${k} não existe (x, y, tamanho, espelhar, automatico)`);
+    if (['espelhar', 'automatico'].includes(k) ? typeof v !== 'boolean' : typeof v !== 'number') falhar(`mascote.${k} = ${JSON.stringify(v)} não vale`);
+  }
+  return { ...padrao, ...m };
+}
+
+/** "mascote" de uma cena: { expressao, pose, trocas: [{ em, expressao, pose }] } ou false (some nesta cena). */
+function resolverMascote(m, ctx, onde) {
+  if (m === false) return { esconder: true };
+  if (!ehObjeto(m)) falhar(`${onde}: "mascote" é false (some na cena) ou { "expressao", "pose", "trocas" }`);
+  const conferir = (x, o) => {
+    if (x.expressao !== undefined && !EXPRESSOES_MIOLO.includes(x.expressao)) falhar(`${o}: expressão "${x.expressao}" não existe (${EXPRESSOES_MIOLO.join(', ')})`);
+    if (x.pose !== undefined && !POSES_MIOLO.includes(x.pose)) falhar(`${o}: pose "${x.pose}" não existe (${POSES_MIOLO.join(', ')})`);
+  };
+  for (const k of Object.keys(m)) if (!['expressao', 'pose', 'trocas', 'automatico'].includes(k)) falhar(`${onde}: mascote.${k} não existe (expressao, pose, trocas, automatico)`);
+  if (m.automatico !== undefined && m.automatico !== false) falhar(`${onde}: mascote.automatico só vale false (desliga as reações automáticas nesta cena)`);
+  conferir(m, `${onde}, mascote`);
+  if (m.trocas !== undefined && !Array.isArray(m.trocas)) falhar(`${onde}: mascote.trocas é uma lista de { "em", "expressao", "pose" }`);
+  const trocas = (m.trocas ?? [])
+    .map((tr, j) => {
+      const o = `${onde}, mascote.trocas[${j}]`;
+      if (!ehObjeto(tr)) falhar(`${o}: cada troca é { "em", "expressao", "pose" }`);
+      for (const k of Object.keys(tr)) if (!['em', 'expressao', 'pose'].includes(k)) falhar(`${o}: "${k}" não existe (em, expressao, pose)`);
+      conferir(tr, o);
+      return { ...tr, em: arred(resolverTempo(tr.em ?? 0, ctx, `${o}, em`)) };
+    })
+    .sort((a, b) => a.em - b.em);
+  return { ...(m.expressao ? { expressao: m.expressao } : {}), ...(m.pose ? { pose: m.pose } : {}), ...(trocas.length ? { trocas } : {}), ...(m.automatico === false ? { automatico: false } : {}) };
+}
+
+// ---------- Miolo automático: reações e olhar onde o roteiro não disse nada ----------
+// Regras curtas e conservadoras (o roteiro sempre manda; "automatico": false desliga):
+//  - gesto e reação não atravessam a cena: numa cena sem expressão/pose própria, aceno e comemoração
+//    viram "parado" e acertou/piscando/surpreso/errou viram "normal" (sem isso ele leria a próxima pergunta acenando);
+//  - cronômetro correndo → ele pensa (pensando + queixo), se já não estiver pensando ou nervoso;
+//  - revelação da pergunta numa cena sem expressão própria → comemora (acertou) e volta ao normal 1,6 s depois;
+//  - nunca duas trocas a menos de 0,5 s, nunca por cima de uma troca do roteiro.
+//  - olhar: lendo a pergunta (a última frase da fala da cena) e no cronômetro ele olha para ela; no fim da
+//    pergunta e no resto da fala (como o "segue o Miolo"), olha para quem assiste; em silêncio longo, olha a tela.
+
+const MIOLO_PENSANDO = ['pensando', 'nervoso'];
+const MIOLO_REAGINDO = ['acertou', 'surpreso', 'errou', 'piscando'];
+const MIOLO_GESTOS = ['acenando', 'comemorando'];
+
+/** Expressão e pose do Miolo no segundo t do vídeo (a mesma regra do src/Miolo.tsx) e quando foi a última troca. */
+function estadoMiolo(cenas, t) {
+  let e = { expressao: 'normal', pose: 'parado', desde: -99 };
+  for (const c of cenas) {
+    if (c.inicio > t) break;
+    const m = c.mascote;
+    if (!m || m.esconder) continue;
+    const nova = { expressao: m.expressao ?? e.expressao, pose: m.pose ?? e.pose };
+    if (nova.expressao !== e.expressao || nova.pose !== e.pose) e = { ...nova, desde: c.inicio };
+    for (const tr of m.trocas ?? []) {
+      const em = c.inicio + tr.em;
+      if (em > t) break;
+      const ex = tr.expressao ?? e.expressao;
+      const po = tr.pose ?? e.pose;
+      if (ex !== e.expressao || po !== e.pose) e = { expressao: ex, pose: po, desde: em };
+    }
+  }
+  return e;
+}
+
+function porTrocaMiolo(c, troca) {
+  c.mascote = c.mascote ?? {};
+  c.mascote.trocas = [...(c.mascote.trocas ?? []), troca].sort((a, b) => a.em - b.em);
+}
+
+/** Põe as reações automáticas nas cenas (em c.mascote.trocas, com auto: true). Devolve o que fez, para o log. */
+function reacoesAutomaticas(cenas) {
+  const feito = { acalma: [], pensa: [], comemora: [] };
+  cenas.forEach((c, i) => {
+    const m = c.mascote;
+    if (m?.esconder || m?.automatico === false) return;
+    const explicitas = (m?.trocas ?? []).map((tr) => tr.em);
+    const livre = (a, b) => !explicitas.some((em) => em >= a && em <= b);
+    // não colar numa troca anterior: empurra para 0,5 s depois dela
+    const semColar = (em) => {
+      const e = estadoMiolo(cenas, c.inicio + em - 0.001);
+      return { e, em: Math.max(em, e.desde + 0.5 - c.inicio) };
+    };
+    // gesto e reação da cena anterior não continuam numa cena que não disse o que ele faz
+    if (i > 0 && livre(0, 0.5)) {
+      const ant = estadoMiolo(cenas, c.inicio - 0.001);
+      const ex = m?.expressao === undefined && MIOLO_REAGINDO.includes(ant.expressao) ? 'normal' : undefined;
+      const po = m?.pose === undefined && MIOLO_GESTOS.includes(ant.pose) ? 'parado' : undefined;
+      if (ex || po) {
+        porTrocaMiolo(c, { em: 0, ...(ex ? { expressao: ex } : {}), ...(po ? { pose: po } : {}), auto: true, leve: true });
+        feito.acalma.push(i + 1);
+      }
+    }
+    for (const p of c.pecas) {
+      if (p.tipo !== 'cronometro') continue;
+      const a0 = p.comecaEm ?? p.entraEm ?? 0;
+      const b = a0 + (p.segundos ?? 3);
+      if (!livre(a0 - 0.4, b)) continue;
+      const { e, em } = semColar(a0);
+      if (MIOLO_PENSANDO.includes(e.expressao) || em > b - 1) continue;
+      porTrocaMiolo(c, { em: arred(em), expressao: 'pensando', pose: 'queixo', auto: true });
+      feito.pensa.push(i + 1);
+    }
+    if (m?.expressao !== undefined) return; // cena de revelação com reação escolhida pelo roteiro
+    for (const p of c.pecas) {
+      if (p.tipo !== 'pergunta' || p.revelarEm === undefined) continue;
+      const r0 = p.revelarEm;
+      if (!livre(r0 - 0.4, r0 + 1.6)) continue;
+      const { e, em } = semColar(r0);
+      if (MIOLO_REAGINDO.includes(e.expressao) || em > r0 + 0.4) continue;
+      porTrocaMiolo(c, { em: arred(em), expressao: 'acertou', pose: 'comemorando', auto: true });
+      const volta = em + 1.6;
+      if (volta < c.duracao - 0.4 && livre(volta, c.duracao)) porTrocaMiolo(c, { em: arred(volta), expressao: 'normal', pose: 'parado', auto: true, leve: true });
+      feito.comemora.push(i + 1);
+    }
+  });
+  return feito;
+}
+
+/** Quantas palavras tem a última frase de uma fala (numa cena de pergunta, é a pergunta). */
+function palavrasDaUltimaFrase(texto) {
+  const frases = String(texto ?? '').split(/(?<=[.!?…])\s+/).filter((f) => f.trim());
+  return (frases[frases.length - 1] ?? '').split(/\s+/).map(normal).filter(Boolean).length;
+}
+
+/** Trechos (s, no vídeo todo) em que o Miolo olha para o conteúdo em vez de para quem assiste. */
+function trechosOlhar(cenas, textos) {
+  const trechos = [];
+  const falas = [];
+  for (const c of cenas) {
+    const n = c.narracao;
+    if (n) for (const w of n.palavras) falas.push([c.inicio + n.em + w.inicio, c.inicio + n.em + w.fim]);
+  }
+  falas.sort((a, b) => a[0] - b[0]);
+  cenas.forEach((c, i) => {
+    if (c.mascote?.automatico === false) return;
+    // cena de pergunta (ainda sem resposta): lê a pergunta olhando para ela; no finzinho, olha para quem assiste
+    if (!c.pecas.some((p) => p.tipo === 'pergunta' && p.revelarEm === undefined)) return;
+    const n = c.narracao;
+    if (n?.palavras.length) {
+      const k = Math.min(n.palavras.length, palavrasDaUltimaFrase(textos[i]) || n.palavras.length);
+      const a = c.inicio + n.em + n.palavras[n.palavras.length - k].inicio + 0.1;
+      const b = c.inicio + n.em + n.palavras[n.palavras.length - 1].fim - 0.7;
+      if (b - a >= 0.9) trechos.push([a, b]);
+    }
+    for (const p of c.pecas) {
+      if (p.tipo !== 'cronometro') continue;
+      const a = c.inicio + (p.comecaEm ?? p.entraEm ?? 0);
+      trechos.push([a + 0.1, a + (p.segundos ?? 3)]);
+    }
+  });
+  // silêncio longo (fora das pausas normais entre cenas): olha a tela
+  for (let k = 1; k < falas.length; k++) {
+    const a = falas[k - 1][1];
+    const b = falas[k][0];
+    if (b - a >= 1.4) trechos.push([a + 0.35, b - 0.2]);
+  }
+  trechos.sort((x, y) => x[0] - y[0]);
+  const juntos = [];
+  for (const [a, b] of trechos) {
+    const ult = juntos[juntos.length - 1];
+    if (ult && a <= ult[1] + 0.3) ult[1] = Math.max(ult[1], b);
+    else juntos.push([a, b]);
+  }
+  return juntos.map(([a, b]) => [arred(a), arred(b)]);
+}
+
+// ---------- séries numeradas (molde aprovado pelo dono em 10/12/2026; src/Serie.tsx) ----------
+
+const SERIES = {
+  quiz: { titulo: 'QUIZ DO MIOLO', atalho: 'miolo-quiz', miolo: true, placar: true, jeito: 'apresentando um quiz' },
+  explica: { titulo: 'O MIOLO EXPLICA', atalho: 'miolo-explica', miolo: true, placar: false, jeito: 'contando uma curiosidade' },
+  'como-funciona': { titulo: 'COMO FUNCIONA', miolo: false, placar: false },
+};
+/** Voz do Miolo (escolha do dono em 10/12/2026): sempre a Sadachbia. */
+const vozMiolo = (jeito) => ({
+  motor: 'gemini',
+  nome: 'Sadachbia',
+  estilo: `personagem de desenho animado, um cerebrozinho empolgado e brincalhão ${jeito}; ritmo natural, volume normal de conversa, nada sussurrado`,
+});
+const TOPO_SERIE = 140; // px abaixo da faixa segura de cima: a linha do selo (src/Serie.tsx)
+/** x (px) logo à direita do Miolo: onde começa a legenda dele. */
+const ladoMiolo = (m) => Math.round(m.x * 1080 + m.tamanho * 0.5 + 10);
+
+/** "serie": { "nome": "quiz" | "explica" | "como-funciona", "numero": 12 }. */
+function montarSerie(s) {
+  if (s === undefined) return undefined;
+  if (!ehObjeto(s)) falhar(`"serie" é { "nome": "${Object.keys(SERIES).join('" | "')}", "numero": 12 }`);
+  for (const k of Object.keys(s)) if (!['nome', 'numero'].includes(k)) falhar(`serie.${k} não existe (nome, numero)`);
+  const def = SERIES[s.nome];
+  if (!def) falhar(`serie.nome "${s.nome}" não existe (${Object.keys(SERIES).join(', ')})`);
+  if (!Number.isInteger(s.numero) || s.numero < 1) falhar('serie.numero é o número do episódio (1, 2, 3...), do contador da série');
+  return { nome: s.nome, titulo: def.titulo, numero: s.numero, placar: def.placar };
+}
+
+/** Copia a versão 3D (Fluent Emoji, MIT) de um emoji para a pasta pública. Devolve o caminho, ou undefined se não há 3D. */
+function copiarEmoji3d(e, pastaPublica) {
+  const cod = [...e].map((ch) => ch.codePointAt(0).toString(16).padStart(4, '0'));
+  const tentativas = [cod.join('-'), cod.filter((c) => c !== 'fe0f').join('-'), [...cod, 'fe0f'].join('-')];
+  const achado = tentativas.find((n) => existsSync(join(PASTA_EMOJI3D, `${n}.webp`)));
+  if (!achado) return undefined;
+  mkdirSync(join(pastaPublica, 'emoji3d'), { recursive: true });
+  cpSync(join(PASTA_EMOJI3D, `${achado}.webp`), join(pastaPublica, 'emoji3d', `${achado}.webp`));
+  return `emoji3d/${achado}.webp`;
+}
+
 function montar(video, pastaPublica, pastaCache) {
   if (!Array.isArray(video.cenas) || !video.cenas.length) falhar('O video.json precisa de "cenas" (lista com pelo menos uma cena).');
-  const estiloVideo = montarEstilo([video.estilo], 'estilo do vídeo');
-  const legenda = mesclar({ modo: 'karaoke', palavrasPorVez: 3, posicao: 'baixo', tamanho: 72, caixa: false, maiusculas: false }, video.legenda ?? {});
+  const serie = montarSerie(video.serie);
+  const defSerie = serie ? SERIES[serie.nome] : undefined;
+  // série do Miolo: visual fixo da série (o "atalho" vem do molde), voz do Miolo e o Miolo ligado
+  const baseEstilo = defSerie?.atalho ? { atalho: defSerie.atalho } : undefined;
+  if (baseEstilo) {
+    if (video.estilo?.atalho !== undefined) falhar(`"serie" ${serie.nome}: o visual é fixo do molde. Tire o "atalho" do estilo.`);
+    video.cenas.forEach((c, i) => {
+      if (c.estilo?.atalho !== undefined) falhar(`cena ${i + 1}: na série ${serie.nome} o visual é fixo do molde. Tire o "atalho" do estilo.`);
+    });
+  }
+  if (defSerie?.miolo) {
+    video = { ...video, voz: video.voz ?? vozMiolo(defSerie.jeito), mascote: video.mascote ?? true };
+  }
+  const estiloVideo = montarEstilo([baseEstilo, video.estilo], 'estilo do vídeo');
+  const legenda = mesclar(
+    mesclar({ modo: 'karaoke', palavrasPorVez: 3, posicao: 'baixo', tamanho: 72, caixa: false, maiusculas: false }, defSerie?.miolo ? { posicao: 'baixo', tamanho: 58 } : {}),
+    video.legenda ?? {},
+  );
   if (!['karaoke', 'palavra', 'frase', 'editorial', 'desligada'].includes(legenda.modo)) falhar(`legenda: modo "${legenda.modo}" não existe (karaoke, palavra, frase, editorial, desligada)`);
   // editorial: texto menor, no terço de cima (como nas referências), se o roteiro não disse outra coisa
   if (legenda.modo === 'editorial') {
@@ -576,6 +823,7 @@ function montar(video, pastaPublica, pastaCache) {
   }
   if (legenda.fonte && !FONTES.includes(legenda.fonte)) falhar(`legenda: fonte "${legenda.fonte}" não existe`);
   const volumes = mesclar({ narracao: 1, efeitos: 0.5 }, video.volumes ?? {});
+  const mascote = montarMascote(video.mascote);
 
   mkdirSync(join(pastaPublica, 'narracao'), { recursive: true });
 
@@ -609,7 +857,7 @@ function montar(video, pastaPublica, pastaCache) {
       falhar(`${onde}: entrada "${entrada}" não existe. Opções: ${[...ENTRADAS, ...TRANSICOES].join(', ')}`);
     // transição oficial: a cena começa 0,4 s antes do fim da anterior (entra por cima)
     if (i > 0 && TRANSICOES.includes(entrada)) inicio -= SOBREPOSICAO;
-    const estilo = c.estilo ? montarEstilo([video.estilo, c.estilo], `${onde}, estilo`) : estiloVideo;
+    const estilo = c.estilo ? montarEstilo([baseEstilo, video.estilo, c.estilo], `${onde}, estilo`) : estiloVideo;
     const pecasBrutas = c.pecas ?? [];
     if (!Array.isArray(pecasBrutas)) falhar(`${onde}: "pecas" precisa ser uma lista`);
     pecasBrutas.forEach((p, j) => {
@@ -655,6 +903,16 @@ function montar(video, pastaPublica, pastaCache) {
 
     // cronômetros primeiro (outros tempos podem depender do fim deles)
     const pecas = pecasBrutas.map((p) => ({ ...p }));
+    // molde do quiz: o cronômetro sai da pilha e fica ao lado do Miolo (a pergunta e as alternativas ganham o meio da tela)
+    if (defSerie?.miolo && mascote) {
+      const x = (ladoMiolo(mascote) + (1080 - 150)) / 2 / 1080;
+      for (const p of pecas) {
+        if (p.tipo !== 'cronometro' || p.ponto !== undefined || p.ancora !== undefined) continue;
+        p.ponto = [arred(x), 0.655];
+        if (!p.forma || p.forma === 'barra') p.forma = 'circulo'; // barra não cabe ao lado do Miolo
+        p.tamanho ??= 150;
+      }
+    }
     let precisa = 0;
     pecas.forEach((p, j) => {
       if (p.tipo !== 'cronometro') return;
@@ -756,6 +1014,16 @@ function montar(video, pastaPublica, pastaCache) {
       precisa = Math.max(precisa, em + 0.2);
       return { som: e.som, em, volume: e.volume };
     });
+    // som de abertura da série: o mesmo "plim" em 0 s, junto com a primeira fala ("plim": false desliga)
+    if (i === 0 && serie && video.plim !== false) efeitos.push({ som: 'ding', em: 0, volume: 0.8 });
+
+    // placar da série ("2/5"): vale desta cena em diante; false esconde
+    let placar;
+    if (c.placar !== undefined) {
+      if (!serie?.placar) falhar(`${onde}: "placar" só existe na série quiz`);
+      if (c.placar !== false && (typeof c.placar !== 'string' || !c.placar.trim() || c.placar.length > 6)) falhar(`${onde}: "placar" é um texto curto, como "2/5", ou false`);
+      placar = c.placar;
+    }
     // som que acompanha a câmera 2D (whoosh, batida); "somCamera": false no vídeo ou "som": false na camera2d desliga
     if (camera2d) {
       if (video.somCamera !== false) {
@@ -786,10 +1054,30 @@ function montar(video, pastaPublica, pastaCache) {
       } else falhar(`${onde}: "legenda" na cena é false (desliga) ou um objeto com o que muda (ex.: { "posicao": "cima" })`);
     }
 
-    cenas.push({ inicio: arred(inicio), duracao: arred(duracao), entrada, estilo, pecas, narracao, efeitos, palco3d, ...(cenario ? { cenario } : {}), ...(camera2d ? { camera2d } : {}), ...(legendaCena !== undefined ? { legenda: legendaCena } : {}), ...(desfoque !== 'camera' ? { desfoque: desfoque === true ? 'tudo' : desfoque } : {}) });
+    // mascote: o que o Miolo faz nesta cena
+    let mascoteCena;
+    if (c.mascote !== undefined) {
+      if (!mascote) falhar(`${onde}: "mascote" na cena só vale com "mascote" ligado no vídeo`);
+      mascoteCena = resolverMascote(c.mascote, ctx, onde);
+    }
+
+    cenas.push({ inicio: arred(inicio), duracao: arred(duracao), entrada, estilo, pecas, narracao, efeitos, palco3d, ...(mascoteCena ? { mascote: mascoteCena } : {}), ...(placar !== undefined ? { placar } : {}), ...(cenario ? { cenario } : {}), ...(camera2d ? { camera2d } : {}), ...(legendaCena !== undefined ? { legenda: legendaCena } : {}), ...(desfoque !== 'camera' ? { desfoque: desfoque === true ? 'tudo' : desfoque } : {}) });
     anterior = { pedidoCenario, cena: cenas[cenas.length - 1] };
     inicio += duracao;
   });
+
+  // Miolo automático (reações e olhar), a não ser que o vídeo diga "mascote": { "automatico": false }
+  if (mascote && mascote.automatico !== false) {
+    const feito = reacoesAutomaticas(cenas);
+    mascote.olhar = trechosOlhar(cenas, textos);
+    const partes = [];
+    if (feito.acalma.length) partes.push(`para de acenar/comemorar na cena seguinte (cenas ${feito.acalma.join(', ')})`);
+    if (feito.pensa.length) partes.push(`pensa no cronômetro (cenas ${feito.pensa.join(', ')})`);
+    if (feito.comemora.length) partes.push(`comemora a resposta (cenas ${feito.comemora.join(', ')})`);
+    if (mascote.olhar.length) partes.push(`olha para a pergunta em ${mascote.olhar.length} trecho(s)`);
+    if (partes.length) console.log(`      Miolo automático: ${partes.join('; ')}`);
+  }
+  if (mascote) delete mascote.automatico;
 
   // emojis 3D (Fluent Emoji, MIT): copia só os usados nas cenas com estilo emoji "3d"
   const emoji3d = {};
@@ -799,16 +1087,52 @@ function montar(video, pastaPublica, pastaCache) {
     const textos3d = JSON.stringify(cenas.filter((c) => c.estilo.emoji === '3d').map((c) => [c.pecas, c.estilo.fundo]));
     for (const [e] of textos3d.matchAll(/\p{RGI_Emoji}/gv)) {
       if (emoji3d[e]) continue;
-      const cod = [...e].map((ch) => ch.codePointAt(0).toString(16).padStart(4, '0'));
-      const tentativas = [cod.join('-'), cod.filter((c) => c !== 'fe0f').join('-'), [...cod, 'fe0f'].join('-')];
-      const achado = tentativas.find((n) => existsSync(join(PASTA_EMOJI3D, `${n}.webp`)));
-      if (!achado) continue; // sem versão 3D: o vídeo usa o emoji plano
-      cpSync(join(PASTA_EMOJI3D, `${achado}.webp`), join(pastaPublica, 'emoji3d', `${achado}.webp`));
-      emoji3d[e] = `emoji3d/${achado}.webp`;
+      const arq = copiarEmoji3d(e, pastaPublica);
+      if (arq) emoji3d[e] = arq; // sem versão 3D: o vídeo usa o emoji plano
     }
   }
 
-  return { legenda, volumes, cenas, textos, emoji3d, duracaoTotal: arred(inicio) };
+  // capa da série: { "gancho": "linha 1|linha 2", "simbolo": "🇧🇷", "expressao", "pose" } → capa.jpg no molde
+  let capa;
+  if (video.capa !== undefined && video.capa !== false) {
+    if (!defSerie?.miolo) falhar('"capa" só existe nas séries do Miolo (serie quiz ou explica)');
+    if (!ehObjeto(video.capa)) falhar('"capa" é { "gancho": "linha 1|linha 2", "simbolo", "expressao", "pose" }');
+    for (const k of Object.keys(video.capa)) if (!['gancho', 'simbolo', 'expressao', 'pose'].includes(k)) falhar(`capa.${k} não existe (gancho, simbolo, expressao, pose)`);
+    const simbolo = video.capa.simbolo;
+    if (simbolo !== undefined && !(typeof simbolo === 'string' && /^\p{RGI_Emoji}$/v.test(simbolo.trim())))
+      falhar('capa.simbolo é UM emoji do tema (ex.: "🇧🇷", "🌅", "🪐"), sem texto junto');
+    const linhas = (Array.isArray(video.capa.gancho) ? video.capa.gancho : String(video.capa.gancho ?? '').split('|')).map((l) => String(l).trim()).filter(Boolean);
+    if (!linhas.length || linhas.length > 2) falhar('capa.gancho: 1 ou 2 linhas curtas, separadas por "|" (ex.: "Capitais que|todo mundo erra")');
+    if (linhas.some((l) => l.length > 22)) falhar('capa.gancho: cada linha com até 22 letras, para caber grande na capa');
+    // com símbolo, ele aponta para o símbolo
+    const padrao = serie.nome === 'quiz' ? { expressao: 'provocando', pose: simbolo ? 'apontando' : 'cintura' } : { expressao: 'surpreso', pose: 'apontando' };
+    const expressao = video.capa.expressao ?? padrao.expressao;
+    const pose = video.capa.pose ?? padrao.pose;
+    if (!EXPRESSOES_MIOLO.includes(expressao)) falhar(`capa.expressao "${expressao}" não existe (${EXPRESSOES_MIOLO.join(', ')})`);
+    if (!POSES_MIOLO.includes(pose)) falhar(`capa.pose "${pose}" não existe (${POSES_MIOLO.join(', ')})`);
+    const simbolo3d = simbolo ? copiarEmoji3d(simbolo.trim(), pastaPublica) : undefined;
+    capa = { serie, estilo: estiloVideo, gancho: linhas, expressao, pose, ...(simbolo ? { simbolo: simbolo.trim() } : {}), ...(simbolo3d ? { simbolo3d } : {}) };
+  }
+
+  // espaço que o molde reserva: a linha do selo no topo e, com o Miolo, tudo do alto da cabeça dele para baixo
+  const molde = {
+    topo: serie ? TOPO_SERIE : 0,
+    base: mascote ? Math.round(1920 - (mascote.y * 1920 - mascote.tamanho * (207 / 280)) + 30) : 0,
+    // série do Miolo: a legenda de baixo fica ao lado dele, como a fala dele
+    ...(defSerie?.miolo && mascote && legenda.posicao === 'baixo' ? { legenda: { esquerda: ladoMiolo(mascote) } } : {}),
+  };
+  return {
+    legenda,
+    volumes,
+    cenas,
+    textos,
+    emoji3d,
+    duracaoTotal: arred(inicio),
+    ...(mascote ? { mascote } : {}),
+    ...(serie ? { serie } : {}),
+    ...(molde.topo || molde.base ? { molde } : {}),
+    ...(capa ? { capa } : {}),
+  };
 }
 
 // ---------- principal ----------
@@ -843,6 +1167,12 @@ async function principal() {
   const avisos = [];
   if (dur < 15) avisos.push(`vídeo curto (${dur.toFixed(1)} s): o combinado é de 30 a 50 s (quiz até 55)`);
   if (dur > 55) avisos.push(`vídeo longo (${dur.toFixed(1)} s): o combinado é de 30 a 50 s (quiz até 55), nunca mais de 60`);
+  if (usouVozProvisoria) {
+    if (!soQuadros && !previa && ehVideoJson) falhar('--voz-provisoria não vale no render final de um video.json: o vídeo de postar sai com a voz de verdade (rode sem essa opção)');
+    avisos.push(soQuadros || previa
+      ? 'voz provisória nos quadros/prévia: com a voz final os tempos mudam um pouco; o render final confere o texto de novo sozinho'
+      : 'VÍDEO COM VOZ PROVISÓRIA: só para teste, não é para postar');
+  }
 
   console.log('[2/3] Preparando a animação...');
   const serveUrl = await bundle({ entryPoint: join(ESTUDIO, 'src/index.ts'), publicDir: pastaPublica });
@@ -872,6 +1202,14 @@ async function principal() {
     const linhas = Math.ceil(momentos.length / colunas);
     spawnSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '1', '-i', join(pastaQuadros, 'q%02d.png'), '-vf', `scale=270:480,tile=${colunas}x${linhas}:padding=8:color=white`, '-frames:v', '1', join(pastaQuadros, 'quadros.png')]);
     console.log(`      quadros: ${join(pastaQuadros, 'quadros.png')}`);
+
+    // capa das séries do Miolo, no molde
+    if (props.capa) {
+      const saidaCapa = ehVideoJson && !saidaPedida ? join(dirname(arquivoJson), 'capa.jpg') : saidaMp4.replace(/\.mp4$/i, '') + '-capa.jpg';
+      const compCapa = await selectComposition({ serveUrl, id: 'Capa', inputProps: props.capa });
+      await renderStill({ composition: compCapa, serveUrl, inputProps: props.capa, frame: 0, output: saidaCapa, imageFormat: 'jpeg', jpegQuality: 92, puppeteerInstance: navegador, chromiumOptions: { gl: 'angle' } });
+      console.log(`      capa: ${saidaCapa}`);
+    } else if (props.serie && SERIES[props.serie.nome].miolo) avisos.push('sem capa: ponha "capa": { "gancho": "linha 1|linha 2" } no video.json');
 
     if (!semConferencia) {
       const r = await conferir(props, composition, serveUrl, navegador);

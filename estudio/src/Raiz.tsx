@@ -1,6 +1,8 @@
 import React from 'react';
 import { Composition } from 'remotion';
 import { Video } from './Video';
+import { CapaSerie } from './CapaSerie';
+import { AvatarMiolo } from './AvatarMiolo';
 import type { PropsVideo } from './tipos';
 import atalhos from './estilos/atalhos.json';
 import type { Estilo } from './tipos';
@@ -29,6 +31,33 @@ const exemplo: PropsVideo & { textos: string[] } = {
 };
 
 export const Raiz: React.FC = () => (
+  <>
+  <Composition
+    id="Avatar"
+    component={AvatarMiolo as unknown as React.FC<Record<string, unknown>>}
+    width={1080}
+    height={1080}
+    fps={30}
+    durationInFrames={1}
+    defaultProps={{ fundo: '#BFE8FF' } as unknown as Record<string, unknown>}
+  />
+  <Composition
+    id="Capa"
+    component={CapaSerie as unknown as React.FC<Record<string, unknown>>}
+    width={1080}
+    height={1920}
+    fps={30}
+    durationInFrames={1}
+    defaultProps={
+      {
+        serie: { nome: 'quiz', titulo: 'QUIZ DO MIOLO', numero: 1, placar: true },
+        estilo: atalhos['miolo-quiz'] as Estilo,
+        gancho: ['Capitais que', 'todo mundo erra'],
+        expressao: 'provocando',
+        pose: 'cintura',
+      } as unknown as Record<string, unknown>
+    }
+  />
   <Composition
     id="Video"
     component={Video as unknown as React.FC<Record<string, unknown>>}
@@ -41,4 +70,5 @@ export const Raiz: React.FC = () => (
       durationInFrames: Math.max(1, Math.round(((props as unknown as PropsVideo).duracaoTotal ?? 4) * 30)),
     })}
   />
+  </>
 );
