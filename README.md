@@ -12,7 +12,7 @@ Os agentes fazem **3 vídeos virais por dia** em motion (quiz, curiosidade, o fo
 
 | Agente | Papel | Entrega |
 |---|---|---|
-| Gerson (`gerente`) | coordena o turno e para nas aprovações | o turno `/turno-crescimento` |
+| Gerson (`gerente`) | coordena o turno e para nas aprovações | o turno `/turno-series` |
 | Carla (`cacadora-virais`) | descobre os formatos que estão viralizando | 5 pautas do dia |
 | Roberto (`roteirista-virais`) | escreve a nossa versão da pauta e dirige o vídeo | `roteiro.md` |
 | Samanta (`social-virais`) | legenda, hashtags, horário e lembretes | `post.md` |
@@ -26,7 +26,7 @@ Fluxo: Carla → o dono escolhe 3 pautas → Roberto → Samanta → Renata → 
 | Pasta | O que tem |
 |---|---|
 | `.claude/agents/` | um arquivo por agente (subagentes do Claude Code) |
-| `.claude/skills/turno-crescimento/` | o turno do gerente |
+| `.claude/skills/turno-series/` | o turno do gerente |
 | `CLAUDE.md` | o manual da empresa, lido por todo agente |
 | `DECISOES.md` | as decisões do projeto (vale mais que qualquer outro arquivo) |
 | `conhecimento/` | regras dos vídeos e formatos virais |
@@ -48,7 +48,7 @@ cd estudio && npm install
 node escritorio/servidor.mjs        # escritório em http://localhost:4800
 ```
 
-No Claude Code, dentro da pasta, digite `/turno-crescimento`.
+No Claude Code, dentro da pasta, digite `/turno-series`.
 
 ## Privacidade
 

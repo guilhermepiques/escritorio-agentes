@@ -110,7 +110,7 @@ As regras das plataformas, com fontes, estão em [`pesquisa/regras-plataformas.m
 |---|---|
 | **Sala do gerente** | Gerson, sozinho |
 | **Estúdio** | Edu (e o estúdio de vídeo que ele opera) |
-| **Sala de crescimento** (virais) | Carla, Roberto, Samanta e Renata |
+| **Sala das séries** (a antiga sala de crescimento; renomeada em 10/12/2026) | Carla, Roberto, Samanta e Renata |
 | **Sala de produtos** (criada depois) | a equipe de produtos do TikTok Shop e da Shopee |
 
 - Se o escritório precisar saber a sala de cada um, `escritorio/equipe.json` pode ganhar o campo `"sala"`. O formato é combinado entre a sessão do escritório e a dos agentes, e a ferramenta `ferramentas/escritorio.mjs` continua a mesma.
@@ -175,6 +175,18 @@ As regras das plataformas, com fontes, estão em [`pesquisa/regras-plataformas.m
 - **Equipe:** Fernanda (fontes, só quando entra podcast novo) e Tiago (trechos e ganchos) são novos e ficam na **sala de cortes**. Edu (vídeo), Samanta (post), Renata (revisão) e Gerson (turno `/turno-cortes`) são compartilhados: nos turnos de cortes leem só `conhecimento/cortes.md`, para não pesar nos turnos de crescimento. Todos no Opus, com esforço por função (Tiago alto; os outros médio ou baixo).
 - **Fontes liberadas pelo dono (01/12/2026): Flow Podcast e Podpah, sem prova escrita.** A Fernanda não achou regra oficial atual de cortes de terceiros no Flow (ele tem canal próprio de cortes, o @cortesdoflow). O dono decidiu liberar os dois mesmo assim, porque conhece quem corta esses podcasts há tempos, e **assume o risco** de denúncia por direitos autorais. Crédito, link do episódio e gancho honesto continuam obrigatórios. O rascunho do pedido de autorização fica em `cortes/fontes.md`, caso ele queira a prova escrita depois. Se um dos dois pedir para parar, paramos na hora.
 - Cada corte escolhido vira uma pasta em `crescimento/videos/<data>-corte-<slug>/` (`formato: Corte`), para aparecer no painel Vídeos ao lado dos vídeos de IA. O material do episódio fica em `cortes/`, fora do Git.
+
+### Séries do Miolo (decidido em 09 e 10/12/2026)
+
+- **Por quê:** os vídeos tinham views e quase nenhum seguidor. A pesquisa (`pesquisa/seguidores.md`) mostrou que a pessoa segue quando consegue prever o próximo vídeo: vídeo avulso de tema aleatório não cria esse motivo. As duas regras de 30/11 ("sem série numerada" e "sem mascote") caíram.
+- **Séries:** "Quiz do Miolo #N" e "O Miolo Explica #N" (motion 2D, qualquer tema) e "Como Funciona #N" (o 3D de sempre, raro, sem mascote). **Os cortes não mudam.** O tema muda; a moldura (selo, número, mascote, voz, visual) não. Manual: `conhecimento/series.md`.
+- **Mascote Miolo:** um cerebrozinho 2D rosa, escolhido entre 4 conceitos (`rascunhos/series/`). Ele **narra** os vídeos, com a boca mexendo com a fala, sempre na voz Gemini Sadachbia (escolhida entre 6 testes).
+- **Molde no estúdio** (proposta aprovada e construída em 10/12): selo e placar fixos, cor de cada série, Miolo no canto de baixo, legenda ao lado dele, cronômetro em círculo ao lado dele, "ding" de abertura e capa automática com o número gigante. Mudou em relação à proposta: a legenda e o cronômetro foram para o lado do Miolo para a pergunta ficar inteira no meio da tela.
+- **Promessa:** um único pedido para seguir, no meio do vídeo, ligado ao próximo episódio. O episódio seguinte tem que cumprir. O Gerson guarda número e promessas em `crescimento/series.json` (fora do Git) com `ferramentas/series.mjs`.
+- **Volume:** 7 vídeos por dia. O `/turno-series` (o antigo `/turno-crescimento`, renomeado em 10/12) faz sempre pares: 1 quiz + 1 curiosidade no mínimo, padrão de 2 + 2. O `/turno-cortes` faz 3. O dono ajusta depois de ver o consumo.
+- **Equipe:** sem funcionário novo e sem sala nova. A Carla passa a escolher os **temas** dos episódios (o formato é fixo). A sala de crescimento virou **sala das séries**.
+- **Perfil guarda-chuva:** Miolo na foto, bio com cortes + quiz + curiosidades, **@ sem mudar** (a conta vai para o TikTok Shop). No Shop, o Miolo talvez siga como apresentador, conforme o tipo de vídeo (o dono quer vídeos de produto mais realistas também): decidir depois dos 1.000 seguidores.
+- **Sem plano de testes fixo e métricas só quando o dono pedir.**
 
 ## 9. Pontos em aberto
 

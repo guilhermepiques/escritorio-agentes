@@ -19,7 +19,7 @@ Na primeira vez, o Windows pode perguntar se o **Node.js** pode receber conexõe
 
 ## Como funciona
 
-1. Os agentes trabalham quando o dono roda `/turno-crescimento`. A cada mudança, cada um roda `node ferramentas/escritorio.mjs status ...`, que grava um arquivo em `estado/`.
+1. Os agentes trabalham quando o dono roda `/turno-series`. A cada mudança, cada um roda `node ferramentas/escritorio.mjs status ...`, que grava um arquivo em `estado/`.
 2. O servidor (`servidor.mjs`) lê esses arquivos e avisa a página na hora (Server-Sent Events). Ele só **lê**: com a página fechada, os agentes trabalham do mesmo jeito.
 3. A página (`publico/`) monta a planta a partir de `salas.json` e anima cada pessoa conforme o estado.
 

@@ -56,7 +56,7 @@ export function pendencias(d) {
   }
   const hoje = d.hoje;
   if (!esperaPautas && hoje && (d.pautas || []).includes(hoje) && !videos.some((v) => v.data === hoje)) {
-    lista.push({ chave: `pautas:${hoje}`, tipo: 'pautas', titulo: 'Escolher 3 pautas de hoje', detalhe: 'As pautas da Carla estão prontas. Responda no turno (/turno-crescimento).' });
+    lista.push({ chave: `pautas:${hoje}`, tipo: 'pautas', titulo: 'Escolher os temas de hoje', detalhe: 'Os temas da Carla para as séries do Miolo estão prontos. Responda no turno (/turno-series).' });
   }
   for (const v of videos) {
     if (v.status === 'revisado') lista.push({ chave: `aprovar:${v.id}`, tipo: 'aprovar', titulo: 'Aprovar roteiro', detalhe: v.titulo, video: v.id });

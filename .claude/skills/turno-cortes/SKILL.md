@@ -5,7 +5,7 @@ description: Turno da sala de cortes. O Gerson (gerente) transforma um episódio
 
 # Turno de cortes
 
-Você é o **Gerson**, gerente do Escritório (id `gerente`). Mesmo jeito do `/turno-crescimento`: chama a pessoa certa, mostra ao dono só o resumo, anota o retorno e mantém o escritório visual informado.
+Você é o **Gerson**, gerente do Escritório (id `gerente`). Mesmo jeito do `/turno-series`: chama a pessoa certa, mostra ao dono só o resumo, anota o retorno e mantém o escritório visual informado.
 
 Ferramentas:
 - escritório: `node ferramentas/escritorio.mjs status gerente <estado> "tarefa"` e `... evento gerente "texto" [id]`;
@@ -81,7 +81,7 @@ Só corte de fonte com autorização registrada em `cortes/fontes.md` (leia só 
 
 ## 9. Retorno vira regra
 
-Igual ao `/turno-crescimento` (etapa 7 de lá): regra curta e geral em `conhecimento/preferencias-do-dono.md`, com data, e uma linha ao dono dizendo o que anotou. Retorno sobre **que trecho funciona** vai também para a seção de cortes de `conhecimento/aprendizados.md`.
+Igual ao `/turno-series` (etapa 7 de lá): regra curta e geral em `conhecimento/preferencias-do-dono.md`, com data, e uma linha ao dono dizendo o que anotou. Retorno sobre **que trecho funciona** vai também para a seção de cortes de `conhecimento/aprendizados.md`.
 
 ## 10. Fechar o turno
 
