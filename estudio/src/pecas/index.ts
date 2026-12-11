@@ -52,6 +52,11 @@ import { Clarao } from './clarao';
 import { Alfinete } from './alfinete';
 import { Globo } from './globo';
 import { Regua } from './regua';
+import { BandeiraBrasil } from './bandeira-brasil';
+import { Brasao } from './brasao';
+import { SeloNacional } from './selo-nacional';
+import { LuzNoAr } from './luz-no-ar';
+import { Prisma } from './prisma';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const REGISTRO: Record<string, React.FC<PropsPeca<any>>> = {
@@ -102,4 +107,9 @@ export const REGISTRO: Record<string, React.FC<PropsPeca<any>>> = {
   'alfinete': Alfinete,
   'globo': Globo,
   'regua': Regua,
+  'bandeira-brasil': BandeiraBrasil,
+  'brasao': Brasao,
+  'selo-nacional': SeloNacional,
+  'luz-no-ar': LuzNoAr,
+  'prisma': Prisma,
 };

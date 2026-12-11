@@ -389,6 +389,18 @@ Todas tocam som sozinhas nos passos (`"som": "nenhum"` desliga) e aceitam `"pala
 
 Extras: o `numero` ganhou `relogio: true` (mostra m:ss contando para cima), `linear: true` (ritmo constante), `terminaEm` (a contagem acaba nessa hora) e `sufixoApoio: true` (sufixo na fonte de apoio, para "ª" em fonte que não tem o sinal); a `manchete` ganhou `escala` (1,25 = 25% maior).
 
+### Peças desenhadas das séries do Miolo (11/12/2026)
+
+Desenhos nossos, simplificados (não são as artes oficiais), para o objeto principal do Quiz do Miolo e do O Miolo Explica no lugar de emoji. Tocam som sozinhas nos passos (`"som": "nenhum"` desliga) e aceitam `"palavra:X"` nos tempos, inclusive dentro de `foco`. Teste: `exemplos/teste-pecas-brasil.json` e `exemplos/teste-pecas-luz.json`.
+
+| Peça | Para quê | Campos |
+|---|---|---|
+| `bandeira-brasil` | bandeira do Brasil nas proporções da Lei 5.700 (losango, esfera, faixa "ORDEM E PROGRESSO", 27 estrelas: 26 abaixo da faixa e a Espiga acima), com brilho de tecido passando e zoom nas partes | `largura` (px, 860; altura 0,7x), `foco` (`[{ "alvo", "em" }]`, alvos: `inteira`, `losango`, `circulo`, `faixa`, `estrelas`, `cruzeiro`, `espiga`; vai de um ao outro em 0,7 s, com `whoosh`), `estrelasEm` (antes disso ficam apagadas; acendem de baixo para cima), `letrasEm` (a frase pisca 3 vezes), `tremular` (padrão sim) |
+| `brasao` | Brasão da República: raios dourados, espada, estrela verde e amarela, círculo azul com o Cruzeiro e 27 estrelas, café (esq.) e fumo (dir.) e a faixa azul | `tamanho` (px, 680; altura 0,97x), `faixa` (texto no meio, ou `[esquerda, meio, direita]`; o oficial é `["15 DE NOVEMBRO", "REPÚBLICA FEDERATIVA DO BRASIL", "DE 1889"]`; o texto encolhe para caber), `faixaAntes` (o que mostra antes, ex.: `"???"`; padrão vazia), `faixaEm` (troca com pulinho e `confirma`), `montarEm` (monta peça por peça em ~1,3 s), `brilhoEm`. **Legível no celular:** nas pontas a letra fica pequena; se a pergunta depende da data, ponha a data no meio (`"faixa": "15 DE NOVEMBRO DE 1889"`) |
+| `selo-nacional` | Selo Nacional (esfera da bandeira + anel "REPÚBLICA FEDERATIVA DO BRASIL") como carimbo de tinta que bate; com `documento`, bate num papel | `tamanho` (diâmetro, 380; 300 no papel), `carimbaEm` (bate de cima com tremor e `batida`; sem ele já aparece), `colorido` (padrão: tinta de uma cor), `cor` (tinta), `angulo` (-8), `documento` (`{ "titulo": "DIPLOMA", "linhas": 4, "nome": "..." }`: papel 700x520 com o carimbo no canto de baixo à direita) |
+| `luz-no-ar` | caminho da luz do Sol pela camada de ar (exagerada) até um bonequinho no planeta curvo: céu azul, pôr do sol laranja e Marte ao contrário | `fases` + `tempos`: `alto` (sol a pino, raio curto, "pouco ar"), `baixo` (o sol desce ao horizonte em 1,3 s, raio longo, "muito ar"), `espalha` (bolinhas da cor espalhada saem do raio), `cor` (o raio chega na cor do pôr do sol e o céu de quem olha muda). `planeta` (`terra` ou `marte`: chão ferrugem, ar laranja, espalha laranja e o pôr do sol fica azul), `largura` (860; altura 0,85x), `rotulos` (padrão sim), `rotuloAlto`, `rotuloBaixo`, `corCeu`, `corEspalha`, `corPor` |
+| `prisma` | raio de luz branca entra num prisma e sai aberto nas 7 cores (o violeta e o azul desviam mais), num painel escuro | `luzEm` (o raio atravessa até o prisma), `abreEm` (as cores se abrem; padrão 0,5 s depois da luz), `destacar` (`vermelho`, `laranja`, `amarelo`, `verde`, `azul`, `anil`, `violeta`) + `destacarEm` (a cor engrossa e as outras apagam), `rotulo` (pílula na ponta da cor destacada, ex.: "espalha mais"), `largura` (860; altura 0,6x), `fundo` (painel escuro, padrão sim) |
+
 ### Peças soltas: presas a um ponto ou a um objeto 3D
 
 Uma peça com `ponto` ou `ancora` sai da pilha e fica num lugar da tela:

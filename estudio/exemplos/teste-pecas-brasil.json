@@ -1,0 +1,35 @@
+{
+  "titulo": "Teste: peças do Brasil (bandeira, brasão, selo)",
+  "serie": { "nome": "quiz", "numero": 99 },
+  "cenas": [
+    {
+      "narracao": "Olha a faixa branca da bandeira e depois as estrelas acendendo.",
+      "mascote": { "expressao": "falando", "pose": "apontando" },
+      "pecas": [
+        { "tipo": "bandeira-brasil", "largura": 820, "foco": [{ "alvo": "faixa", "em": "palavra:faixa" }, { "alvo": "estrelas", "em": "palavra:estrelas" }], "letrasEm": "palavra:faixa+0.6", "estrelasEm": "palavra:acendendo" }
+      ]
+    },
+    {
+      "narracao": "No brasão está escrito quinze de novembro de mil oitocentos e oitenta e nove.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "surpreso", "pose": "apontando" },
+      "pecas": [
+        { "tipo": "brasao", "tamanho": 640, "montarEm": 0, "faixaAntes": "???", "faixa": ["15 DE NOVEMBRO", "REPÚBLICA FEDERATIVA DO BRASIL", "DE 1889"], "faixaEm": "palavra:quinze", "brilhoEm": "palavra:quinze+0.3" }
+      ]
+    },
+    {
+      "narracao": "E o selo nacional autentica o seu diploma.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "acertou", "pose": "parado" },
+      "pecas": [
+        { "tipo": "selo-nacional", "documento": { "titulo": "DIPLOMA", "linhas": 4 }, "carimbaEm": "palavra:autentica" }
+      ]
+    },
+    {
+      "narracao": "Selo colorido, sozinho.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "normal", "pose": "parado" },
+      "pecas": [{ "tipo": "selo-nacional", "colorido": true, "tamanho": 440, "carimbaEm": 0.2 }]
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "titulo": "Teste: luz no ar e prisma",
+  "serie": { "nome": "explica", "numero": 99 },
+  "cenas": [
+    {
+      "narracao": "A luz branca do Sol tem todas as cores, e o azul é o que mais se espalha.",
+      "mascote": { "expressao": "falando", "pose": "apontando" },
+      "pecas": [{ "tipo": "prisma", "luzEm": 0.2, "abreEm": "palavra:cores", "destacar": "azul", "destacarEm": "palavra:azul", "rotulo": "espalha mais" }]
+    },
+    {
+      "narracao": "Com o Sol alto, a luz passa por pouco ar. No fim da tarde, atravessa muito ar, o azul se perde e sobra o laranja.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "falando", "pose": "apontando" },
+      "pecas": [{ "tipo": "luz-no-ar", "fases": ["alto", "baixo", "espalha", "cor"], "tempos": [0, "palavra:tarde", "palavra:perde", "palavra:sobra"] }]
+    },
+    {
+      "narracao": "Em Marte é o contrário: o pôr do sol é azul.",
+      "entrada": "deslizar",
+      "mascote": { "expressao": "surpreso", "pose": "parado" },
+      "pecas": [{ "tipo": "luz-no-ar", "planeta": "marte", "fases": ["baixo", "espalha", "cor"], "tempos": [0, 0.6, "palavra:azul"] }]
+    }
+  ]
+}
