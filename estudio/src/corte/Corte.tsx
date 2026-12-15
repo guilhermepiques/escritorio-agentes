@@ -6,7 +6,8 @@ import { SEGURO } from '../util';
 import atalhos from '../estilos/atalhos.json';
 import type { Estilo, Legenda as TLegenda, Palavra } from '../tipos';
 
-/** Uma tomada do corte: "cheio" = quem fala em tela cheia (x, y = centro do rosto, 0 a 1; zoom >= 1);
+/** Uma tomada do corte: "cheio" = quem fala em tela cheia (x, y = centro do rosto, 0 a 1; zoom de 0,6 a 1,4:
+ *  1 = altura inteira; menos que 1 = mais ambiente, com faixas desfocadas em cima e embaixo);
  *  "quadro" = o quadro horizontal inteiro no meio, com o próprio vídeo desfocado atrás. */
 export type Segmento = { de: number; ate: number; modo: 'cheio' | 'quadro'; x: number; y?: number; zoom?: number };
 
@@ -21,16 +22,17 @@ export type PropsCorte = {
   legenda?: Partial<TLegenda>;
   // zoom dinâmico: "pulos" = cortes de pausa (alterna 100% / 112%); "enfases" = picos de volume (aproxima e volta)
   zooms?: { pulos: number[]; enfases: number[] };
-  capa?: { em: number }; // momento usado na capa
+  capa?: { em: number; opcoes?: number[] }; // momento usado na capa (e outras boas opções, para o Edu escolher)
   modoCapa?: boolean; // renderizando a capa: gancho fixo, sem legenda
 };
 
 /** Quanto a mais de zoom no instante t (1 = nada). */
 function zoomDinamico(t: number, seg: Segmento, z?: PropsCorte['zooms']): number {
   if (!z) return 1;
-  // pulos: a cada corte de pausa dentro da mesma tomada, alterna entre normal e 12% mais perto
+  // pulos: a cada corte de pausa dentro da mesma tomada, alterna entre normal e 6% mais perto
+  // (era 12%: aperto demais no rosto, dono 15/12)
   const pulos = z.pulos.filter((x) => x > seg.de + 0.01 && x <= t).length;
-  const base = pulos % 2 === 1 ? 1.12 : 1;
+  const base = pulos % 2 === 1 ? 1.06 : 1;
   // ênfase: aproxima 15% em 0,18 s, segura e volta em 0,35 s
   let extra = 0;
   for (const e of z.enfases) {
@@ -75,13 +77,15 @@ export const Corte: React.FC<PropsCorte> = (p) => {
   const src = staticFile(p.fonte);
 
   // tela cheia: o vídeo na altura de 1920 (vezes o zoom) e deslocado para o rosto ficar no meio,
-  // com os olhos um pouco acima do centro
+  // com os olhos um pouco acima do centro. Zoom abaixo de 1 (padrão 0,85 desde 15/12: mostra mais o
+  // ambiente) deixa faixas em cima e embaixo, cobertas pelo próprio vídeo desfocado; o vídeo fica no meio.
   const larguraCheia = (1920 / p.altura) * p.largura;
-  const zoom = Math.max(1, seg.zoom ?? 1) * (p.modoCapa ? 1 : zoomDinamico(t, seg, p.zooms));
+  const zoom = Math.max(0.6, seg.zoom ?? 1) * (p.modoCapa ? 1 : zoomDinamico(t, seg, p.zooms));
   const larguraZ = larguraCheia * zoom;
   const alturaZ = 1920 * zoom;
   const esquerda = Math.min(0, Math.max(1080 - larguraZ, 540 - seg.x * larguraZ));
-  const topo = Math.min(0, Math.max(1920 - alturaZ, 1920 * 0.36 - (seg.y ?? 0.4) * alturaZ));
+  const comFaixas = alturaZ < 1919.5;
+  const topo = comFaixas ? (1920 - alturaZ) / 2 : Math.min(0, Math.max(1920 - alturaZ, 1920 * 0.36 - (seg.y ?? 0.4) * alturaZ));
   // quadro: o vídeo ampliado 30% (corta um pouco das laterais) para as pessoas não ficarem pequenas
   const larguraQuadro = 1080 * 1.3;
   const alturaQuadro = (larguraQuadro / p.largura) * p.altura;
@@ -110,7 +114,23 @@ export const Corte: React.FC<PropsCorte> = (p) => {
           <OffthreadVideo src={src} muted style={{ position: 'absolute', width: larguraQuadro, height: alturaQuadro, left: (1080 - larguraQuadro) / 2, top: (1920 - alturaQuadro) / 2 }} />
         </>
       ) : (
-        <OffthreadVideo src={src} muted style={{ position: 'absolute', height: alturaZ, width: larguraZ, left: esquerda, top: topo }} />
+        <>
+          {comFaixas ? (
+            <OffthreadVideo
+              src={src}
+              muted
+              style={{
+                position: 'absolute',
+                height: 1920,
+                width: larguraCheia,
+                left: Math.min(0, Math.max(1080 - larguraCheia, 540 - seg.x * larguraCheia)),
+                filter: 'blur(36px) brightness(0.5)',
+                transform: 'scale(1.12)',
+              }}
+            />
+          ) : null}
+          <OffthreadVideo src={src} muted style={{ position: 'absolute', height: alturaZ, width: larguraZ, left: esquerda, top: topo }} />
+        </>
       )}
 
       {p.gancho.texto && sai > 0.01 ? (

@@ -100,26 +100,27 @@ Quando o gerente disser que é turno de cortes, **pule as seções 1 e 2** e lei
 
 1. `node ferramentas/escritorio.mjs status editor-virais trabalhando "Corte: <título curto>"`
 2. `python ferramentas/cortes/cortes.py montar crescimento/videos/<id>` → baixa só o trecho, corta as pausas longas e os "ééé" (`editado.mp4`), acha rostos (já descarta bonecos e quadros do cenário, estampa de camisa e fotos na parede), trocas de câmera e quem está falando e grava `corte.json`.
-3. `node estudio/scripts/render-corte.mjs crescimento/videos/<id> --quadros` (rápido) → `quadros/quadros.png` (um quadro no meio de **cada tomada**, tempos em `quadros/quadros.txt`) e `capa.jpg`.
-4. Abra `quadros/quadros.png` e `capa.jpg` e confira:
+3. `node estudio/scripts/render-corte.mjs crescimento/videos/<id> --quadros` (rápido) → `quadros/quadros.png` (um quadro no meio de **cada tomada**, tempos em `quadros/quadros.txt`) e `capa.jpg`, mais `quadros/capas.png` (até 6 opções de capa fora da fala, tempos em `quadros/capas.txt`).
+4. Abra `quadros/quadros.png`, `capa.jpg` e `quadros/capas.png` e confira:
    - rosto de quem fala dentro do quadro e centralizado (nada de estante, boneco ou parede);
    - gancho legível e sem cortar;
    - legenda legível, sem cobrir o rosto;
-   - sem tela preta, sem marca d'água de outra rede.
+   - sem tela preta, sem marca d'água de outra rede;
+   - **capa com cara de foto boa**: boca fechada ou sorriso, olhos abertos e para a frente. Nada de boca aberta no meio da palavra, careta, olho fechado, olhando para baixo ou mão no rosto (dono, 15/12). Se outra opção de `capas.png` for melhor que a `capa.jpg`, use o tempo dela em `capa` nos `ajustes`.
 
    Leia também o `checagem.md`, se já existir, e as palavras com certeza baixa que o `montar` deixou: nome próprio estranho é provável erro de transcrição.
 5. Se algo estiver errado, **escreva a correção em `"ajustes"` no `corte.json`** (nunca direto em `segmentos`, `palavras`, `capa` ou `zooms`, que o `montar` refaz), rode `python ferramentas/cortes/cortes.py aplicar crescimento/videos/<id>` (na hora, sem detectar de novo) e volte ao passo 3, no máximo 2 vezes. Os `ajustes` sobrevivem a um novo `montar`, mesmo com `--rebaixar` e trecho mudado:
    ```json
    "ajustes": {
-     "enquadramento": [{"de": 27.0, "ate": 29.0, "x": 0.49, "y": 0.33, "zoom": 1.0}],
+     "enquadramento": [{"de": 27.0, "ate": 29.0, "x": 0.49, "y": 0.33, "zoom": 0.85}],
      "palavras": {"Rakuta": "Rockstar", "Moura": ""},
      "capa": 22.5,
      "sem_zoom": [12.3]
    }
    ```
-   - rosto fora do quadro ou câmera na pessoa errada: um item em `enquadramento` com o intervalo (s do vídeo), `x`/`y` (0 a 1) e `zoom`; plano aberto com gente pequena: `1.25` (no máximo 1.4, senão fica borrado). Fundo desfocado (`"modo": "quadro"`) só em último caso: o dono não gosta;
+   - rosto fora do quadro ou câmera na pessoa errada: um item em `enquadramento` com o intervalo (s do vídeo), `x`/`y` (0 a 1) e `zoom`. Padrão `0.85`: mostra mais o ambiente, com faixas finas desfocadas em cima e embaixo (escolha do dono, 15/12: zoom em `1` ficava perto demais do rosto); plano aberto com gente pequena: `1.0` (no máximo 1.25, senão volta o aperto). Fundo desfocado (`"modo": "quadro"`) só em último caso: o dono não gosta;
    - palavra errada na legenda: `palavras` troca em toda a legenda; `""` tira a palavra (quando não dá para ter certeza do que foi dito);
-   - capa com rosto ruim (olho fechado, de costas, gancho nos olhos): `capa` com outro momento (s);
+   - capa com rosto ruim (boca aberta, careta, olho fechado, olhando para baixo, de costas, gancho nos olhos): `capa` com o tempo da melhor opção de `quadros/capas.txt` (ou outro momento, em s);
    - zoom dinâmico estranho (aproximação cortando cabeça, pulo demais): o tempo em `sem_zoom`;
    - legenda em cima do rosto: `"legenda": {"tamanho": 76}` (fora de `ajustes`) ou mova o rosto com `y`;
    - gancho até o fim do vídeo: `"gancho": {"ate": -1}`.

@@ -545,8 +545,9 @@ def remapear_perto(t, blocos):
 
 # ---------- ajustes à mão do Edu (sobrevivem a um novo "montar") ----------
 # corte.json → "ajustes": {
-#   "enquadramento": [{"de": 0, "ate": 4, "x": 0.5, "y": 0.34, "zoom": 1.0}],   # tempos do vídeo editado
+#   "enquadramento": [{"de": 0, "ate": 4, "x": 0.5, "y": 0.34, "zoom": 0.85}],   # tempos do vídeo editado
 #   "palavras": {"Rakuta": "Rockstar", "Moura": ""},                         # "" tira a palavra
+#   "palavras": {"pra@4.44": "na"},                                          # só a palavra perto de 4,44 s
 #   "capa": 22.5,                                                            # momento da capa (s)
 #   "sem_zoom": [12.3]                                                       # tira pulo/ênfase perto desse tempo
 # }
@@ -575,17 +576,27 @@ def aplicar_ajustes(corte):
         de, ate = max(0.0, m["de"]), min(dur, m["ate"])
         if ate - de > 0.01:
             segs.append({"de": round(de, 2), "ate": round(ate, 2), "modo": m.get("modo", "cheio"),
-                         "x": m["x"], "y": m["y"], "zoom": m.get("zoom", 1.0)})
+                         "x": m["x"], "y": m["y"], "zoom": m.get("zoom", ZOOM_BASE)})
     corte["segmentos"] = sorted(segs, key=lambda s: s["de"])
     # palavras trocadas (ou tiradas) na legenda inteira
-    trocas = {k.lower(): v for k, v in aj.get("palavras", {}).items()}
+    # chave "palavra@segundos" troca só a ocorrência que começa perto (0,3 s) daquele tempo
+    trocas, pontuais = {}, []
+    for k, v in aj.get("palavras", {}).items():
+        if "@" in k:
+            txt, t = k.rsplit("@", 1)
+            pontuais.append((txt.lower(), float(t), v))
+        else:
+            trocas[k.lower()] = v
     pal = []
     for w in auto["palavras"]:
         novo = trocas.get(w["texto"].lower(), w["texto"])
+        for txt, t, v in pontuais:
+            if w["texto"].lower() == txt and abs(w["inicio"] - t) <= 0.3:
+                novo = v
         if novo:
             pal.append({**w, "texto": novo, **({"p": 1.0} if novo != w["texto"] else {})})
     corte["palavras"] = pal
-    corte["capa"] = {"em": aj.get("capa", auto["capa"])}
+    corte["capa"] = {"em": aj.get("capa", auto["capa"]), "opcoes": auto.get("capa_opcoes", [])}
     fora = aj.get("sem_zoom", [])
     corte["zooms"] = {k: [t for t in v if all(abs(t - f) > 0.5 for f in fora)] for k, v in auto["zooms"].items()}
     return corte
@@ -639,6 +650,10 @@ def aplicar(a):
 
 
 # ---------- enquadramento: zoom em quem está falando ----------
+
+# 1 = vídeo na altura inteira do 9:16 (bem perto do rosto). 0,85 mostra mais o ambiente, com faixas
+# desfocadas finas em cima e embaixo (opção escolhida pelo dono em 15/12, no lugar do zoom em 1)
+ZOOM_BASE = 0.85
 
 YUNET = Path(__file__).resolve().parent / "modelos" / "face_detection_yunet_2023mar.onnx"
 YUNET_URL = "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx"
@@ -718,12 +733,21 @@ def detectar(video, fps_amostra=6):
                 largura_boca = max(6.0, float(np.hypot(mex - mdx, mey - mdy)))
                 boca = regiao(cinza, (mdx + mex) / 2, (mdy + mey) / 2 + largura_boca * 0.1, largura_boca * 1.5, largura_boca * 1.0)
                 olhos = regiao(cinza, (f[4] + f[6]) / 2, (f[5] + f[7]) / 2, w * 0.7, h * 0.25)
-                mov = 0.0
+                mov, parado = 0.0, 99.0
+                rosto = regiao(cinza, x + w / 2, y + h / 2, w, h)
                 if not troca:
                     # boca mexendo menos a cabeça inteira se mexendo
                     mov = max(0.0, movimento(cinza, cinza_ant, boca) - 0.8 * movimento(cinza, cinza_ant, olhos))
+                    parado = movimento(cinza, cinza_ant, rosto)  # rosto inteiro mudando (piscada, careta, borrão)
+                nitidez = 0.0
+                if rosto is not None:
+                    y0, y1, x0, x1 = rosto
+                    nitidez = float(cv2.Laplacian(cinza[y0:y1, x0:x1], cv2.CV_64F).var())
                 rostos.append({"x": float(x + w / 2) / PW, "y": float(y + h / 2) / PH, "h": float(h) / PH,
-                               "w": float(w) / PW, "boca": mov if voz else 0.0, "nota": float(f[14])})
+                               "w": float(w) / PW, "boca": mov if voz else 0.0, "boca_mov": mov,
+                               "parado": parado, "nitidez": nitidez, "nota": float(f[14]),
+                               # nariz fora do meio dos olhos = rosto virado de lado
+                               "lado": float(abs(f[8] - (f[4] + f[6]) / 2) / max(1.0, np.hypot(f[6] - f[4], f[7] - f[5])))})
             amostras.append((t, rostos))
             cinza_ant = cinza
         i += 1
@@ -762,22 +786,78 @@ def trocas_pelos_rostos(amostras, salto=0.07):
     return trocas
 
 
+def escolher_capa(det, palavras, video, n_opcoes=6):
+    """Momento da capa: rosto grande, de frente, olhos abertos e boca fechada. Antes a capa ia para quem
+    estava falando, e saía careta e boca aberta (dono, 15/12). Agora vale: fora de uma palavra (entre as
+    falas), boca parada, rosto sem mudar de uma amostra para a outra (sem piscada, careta no meio ou
+    borrão), de frente, nítido e com os dois olhos achados. Devolve o melhor e as opções (bem separadas
+    no tempo) que o render-corte mostra em quadros/capas.png para o Edu escolher olhando."""
+    import cv2
+    amostras = [(t, rostos_de_verdade(r)) for t, r in det["amostras"]]
+    duracao = det["duracao"]
+    falas = [(w["inicio"] - 0.05, w["fim"] + 0.05) for w in palavras]
+    cands = []
+    for k, (t, rostos) in enumerate(amostras):
+        if not rostos or not 0.5 < t < duracao - 0.5:
+            continue
+        f = max(rostos, key=lambda r: r["h"])
+        # o mesmo rosto na amostra seguinte: a expressão tem de durar, não ser um instante
+        seg = amostras[k + 1][1] if k + 1 < len(amostras) else []
+        g = min(seg, key=lambda r: abs(r["x"] - f["x"]), default=None)
+        depois = g["parado"] if g is not None and abs(g["x"] - f["x"]) < 0.05 else 99.0
+        cands.append({"t": t, "f": f, "muda": f.get("parado", 99.0) + depois,
+                      "falando": any(a <= t <= b for a, b in falas)})
+    if not cands:
+        return 1.0, []
+    mudancas = sorted(c["muda"] for c in cands if c["muda"] < 50)
+    ref = max(0.5, mudancas[len(mudancas) // 2]) if mudancas else 1.0
+    nit_max = max(c["f"].get("nitidez", 0.0) for c in cands) or 1.0
+    for c in cands:
+        f = c["f"]
+        c["nota"] = (f["h"] * (1.0 - 0.5 * abs(f["x"] - 0.5))
+                     * (0.4 if c["falando"] else 1.0)                    # no meio de uma palavra: boca aberta
+                     * 1.0 / (1.0 + f.get("boca_mov", 0.0) / 1.5)        # boca mexendo
+                     * 1.0 / (1.0 + min(c["muda"], 50.0) / ref)          # piscada, careta, borrão
+                     * 1.0 / (1.0 + (f.get("lado", 0.0) / 0.3) ** 2)     # virado de lado
+                     * (0.6 + 0.4 * f.get("nitidez", 0.0) / nit_max))
+    # os melhores, separados por 1,5 s; olhos conferidos no quadro em resolução cheia
+    cands.sort(key=lambda c: -c["nota"])
+    finalistas = []
+    for c in cands:
+        if all(abs(c["t"] - x["t"]) >= 1.5 for x in finalistas):
+            finalistas.append(c)
+        if len(finalistas) >= 12:
+            break
+    olho = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml")
+    cap = cv2.VideoCapture(str(video))
+    for c in finalistas:
+        cap.set(cv2.CAP_PROP_POS_MSEC, c["t"] * 1000)
+        ok, q = cap.read()
+        if not ok:
+            continue
+        H, W = q.shape[:2]
+        f = c["f"]
+        w, h = f["w"] * W, f["h"] * H
+        x0, y0 = int(max(0, f["x"] * W - w / 2)), int(max(0, f["y"] * H - h / 2))
+        cinza = cv2.cvtColor(q[y0:int(y0 + h * 0.6), x0:int(x0 + w)], cv2.COLOR_BGR2GRAY)
+        achados = olho.detectMultiScale(cinza, 1.1, 5, minSize=(max(8, int(w / 8)),) * 2) if cinza.size else []
+        c["nota"] *= (0.5, 0.75, 1.0)[min(2, len(achados))]  # olho fechado ou olhando para baixo some
+    cap.release()
+    finalistas.sort(key=lambda c: -c["nota"])
+    opcoes = sorted(round(c["t"], 2) for c in finalistas[:n_opcoes])
+    return round(finalistas[0]["t"], 2), opcoes
+
+
 def enquadrar(video, fps_amostra=6):
-    """Detecta (detectar) e monta os segmentos (segmentar)."""
-    return segmentar(detectar(video, fps_amostra))
+    """Detecta (detectar) e monta os segmentos (segmentar). Devolve também a detecção, para a capa."""
+    det = detectar(video, fps_amostra)
+    return (*segmentar(det), det)
 
 
 def segmentar(det):
     W, H, duracao = det["W"], det["H"], det["duracao"]
     amostras = [(t, rostos_de_verdade(r)) for t, r in det["amostras"]]
     cortes = sorted(det["cortes"] + trocas_pelos_rostos(amostras))
-    capa = (1.0, -1.0)
-    for t, rostos in amostras:
-        if rostos and 0.5 < t < duracao - 0.5:
-            maior = max(rostos, key=lambda f: f["h"])
-            nota = maior["h"] * (1.0 - abs(maior["x"] - 0.5)) * (1.0 if maior["boca"] > 0 else 0.8)  # grande, no meio, falando
-            if nota > capa[1]:
-                capa = (t, nota)
     limpos = [cortes[0]]
     for c in cortes[1:]:
         if c - limpos[-1] >= 0.7 or c == duracao:
@@ -785,14 +865,15 @@ def segmentar(det):
     largura_corte = (H * 9 / 16) / W  # fração da largura que cabe no 9:16 sem zoom
 
     def zoom_para(altura_rosto):
-        return 1.25 if altura_rosto < 0.11 else 1.0  # rosto pequeno (plano aberto): aproxima um pouco
+        # rosto pequeno (plano aberto): altura inteira; o resto mostra mais o ambiente (dono, 15/12)
+        return 1.0 if altura_rosto < 0.11 else ZOOM_BASE
 
     segmentos = []
     for de, ate in zip(limpos, limpos[1:]):
         doTrecho = [(t, r) for t, r in amostras if de <= t < ate]
         com_rosto = [(t, r) for t, r in doTrecho if r]
         if not com_rosto:
-            segmentos.append({"de": de, "ate": ate, "x": 0.5, "y": 0.4, "zoom": 1.0})
+            segmentos.append({"de": de, "ate": ate, "x": 0.5, "y": 0.4, "zoom": ZOOM_BASE})
             continue
         # agrupa os rostos da tomada pela posição (cada grupo = uma pessoa)
         pessoas = []
@@ -819,7 +900,7 @@ def segmentar(det):
         xs = sorted(p["x"] for p in pessoas)
         if xs[-1] - xs[0] < largura_corte * 0.75:
             segmentos.append({"de": de, "ate": ate, "x": (xs[0] + xs[-1]) / 2,
-                              "y": sum(p["y"] for p in pessoas) / len(pessoas), "zoom": 1.0})
+                              "y": sum(p["y"] for p in pessoas) / len(pessoas), "zoom": ZOOM_BASE})
             continue
         # várias pessoas longe: segue quem fala, em janelas de 1 s, sem trocar a cada piscada
         janela, atual, inicio_atual = 1.0, None, de
@@ -847,7 +928,7 @@ def segmentar(det):
             u["ate"] = s["ate"]
         else:
             unidos.append(s)
-    return W, H, duracao, unidos, round(capa[0], 2)
+    return W, H, duracao, unidos
 
 
 def montar(a):
@@ -895,7 +976,7 @@ def montar(a):
         editar_ritmo(destino, editado, blocos)
 
     print("[3/4] Procurando rostos, trocas de câmera e quem está falando...")
-    W, H, duracao, segmentos, capa_em = enquadrar(editado)
+    W, H, duracao, segmentos, det = enquadrar(editado)
 
     print("[4/4] Legenda...")
     leg = []
@@ -911,6 +992,7 @@ def montar(a):
                 continue
             i, f = i + desloc, f + desloc
             leg.append({"texto": texto, "inicio": round(i, 2), "fim": round(max(f, i + 0.08), 2), "p": p.get("p", 1.0)})
+    capa_em, capa_opcoes = escolher_capa(det, leg, editado)
     antigo = json.loads((pasta / "corte.json").read_text(encoding="utf-8")) if (pasta / "corte.json").exists() else {}
     dur_final = round(min(duracao, duracao_arquivo(editado) or duracao), 2)
     blocos_r = [[round(x, 3), round(y, 3)] for x, y in blocos]
@@ -918,7 +1000,7 @@ def montar(a):
         "fonte": "editado.mp4", "largura": W, "altura": H, "duracao": dur_final,
         "gancho": {"texto": r["gancho"], "ate": antigo.get("gancho", {}).get("ate", 3.0)},
         # o que o detector achou; o resultado final sai daqui + "ajustes" (aplicar_ajustes)
-        "auto": {"segmentos": segmentos, "palavras": leg, "capa": capa_em,
+        "auto": {"segmentos": segmentos, "palavras": leg, "capa": capa_em, "capa_opcoes": capa_opcoes,
                  "zooms": zoom_dinamico(blocos, segmentos, niveis_de_audio(editado), duracao)},
         # tempo do episódio de cada pedaço do vídeo: leva os ajustes se o trecho mudar
         "mapa": {"ini": r["ini"], "blocos": blocos_r},
@@ -945,8 +1027,9 @@ def zoom_dinamico(blocos, segmentos, niveis, duracao, gancho=3.0):
     pulos, base = [], 0.0
     for a, b in blocos[:-1]:
         base += b - a
-        # não no gancho e não onde a câmera já troca de tomada
-        if base > 0.5 and all(abs(base - x) > 0.3 for x in trocas):
+        # não no gancho (o começo fica parado: pulo logo de cara dava vontade de pular o vídeo, dono 15/12)
+        # e não onde a câmera já troca de tomada
+        if base > gancho and all(abs(base - x) > 0.3 for x in trocas):
             pulos.append(round(base, 2))
     passo, db = niveis
     enfases = []

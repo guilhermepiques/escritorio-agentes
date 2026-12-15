@@ -93,6 +93,26 @@ async function principal() {
     });
     console.log(`      capa: ${join(pasta, 'capa.jpg')} (momento ${emCapa.toFixed(1)} s)`);
 
+    // opções de capa (o cortador escolhe as melhores fora da fala; o Edu olha e troca se outra for melhor)
+    const opcoes = (props.capa?.opcoes ?? []).slice(0, 8);
+    if (opcoes.length) {
+      const pastaCapas = join(pastaQuadros, 'capas');
+      mkdirSync(pastaCapas, { recursive: true });
+      for (const [i, t] of opcoes.entries()) {
+        await renderStill({
+          composition: { ...composition, props: { ...composition.props, modoCapa: true } },
+          serveUrl,
+          inputProps: { ...props, modoCapa: true },
+          frame: Math.min(composition.durationInFrames - 1, Math.round(t * FPS)),
+          output: join(pastaCapas, `c${String(i + 1).padStart(2, '0')}.png`),
+          puppeteerInstance: navegador,
+        });
+      }
+      spawnSync('ffmpeg', ['-y', '-v', 'error', '-framerate', '1', '-i', join(pastaCapas, 'c%02d.png'), '-vf', `scale=270:480,tile=${opcoes.length}x1:padding=6:color=white`, '-frames:v', '1', join(pastaQuadros, 'capas.png')]);
+      writeFileSync(join(pastaQuadros, 'capas.txt'), opcoes.map((t, i) => `${i + 1}: ${t.toFixed(2)} s${Math.abs(t - emCapa) < 0.01 ? ' (a capa atual)' : ''}`).join('\n') + '\n');
+      console.log(`      opções de capa: ${join(pastaQuadros, 'capas.png')} (${opcoes.length}, tempos em capas.txt)`);
+    }
+
     if (soQuadros) {
       console.log('\nPRONTO (só quadros).');
       return;
