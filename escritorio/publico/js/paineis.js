@@ -18,6 +18,23 @@ const STATUS = {
   postado: { rotulo: 'Postado', cor: '#748ffc', etapa: 4, proximo: '' },
 };
 const REDES = { tiktok: 'TikTok', instagram: 'Instagram' };
+// Novela: a etapa vem do roteiro.md (escrita por ferramentas/novela.mjs) e quem faz é outra equipe.
+const ETAPAS_NOVELA = {
+  planejado: { rotulo: 'Planejado', cor: '#adb5bd', etapa: 0, quem: 'roteirista-novela', faz: 'escreve o roteiro' },
+  roteiro: { rotulo: 'Roteiro', cor: '#adb5bd', etapa: 0, quem: 'revisora-virais', faz: 'revisa o roteiro' },
+  'aprovar-roteiro': { rotulo: 'Roteiro revisado', cor: '#4dabf7', etapa: 1, voce: true, proximo: 'Você aprova o roteiro' },
+  vozes: { rotulo: 'Vozes', cor: '#b197fc', etapa: 2, quem: 'animador-novela', faz: 'grava as vozes' },
+  animacao: { rotulo: 'Animação', cor: '#b197fc', etapa: 2, quem: 'animador-novela', faz: 'anima e gera o vídeo' },
+  fechamento: { rotulo: 'Fechamento', cor: '#b197fc', etapa: 2, quem: 'animador-novela', faz: 'termina a capa e a equipe fecha a legenda' },
+  'aprovar-video': { rotulo: 'Vídeo revisado', cor: '#4dabf7', etapa: 2, voce: true, proximo: 'Você aprova o vídeo' },
+};
+const ehNovela = (v) => /^novela/i.test(v.formato || '');
+const redesDe = (v) => (Array.isArray(v.redes) && v.redes.length ? v.redes : Object.keys(REDES));
+function situacao(d, v) {
+  const n = ehNovela(v) && v.status !== 'pronto' && v.status !== 'postado' ? ETAPAS_NOVELA[v.etapa] : null;
+  if (!n) return STATUS[v.status] || STATUS.rascunho;
+  return { ...n, proximo: n.proximo || `${pessoaDe(d, n.quem).nome} ${n.faz}` };
+}
 const ESTADOS = {
   livre: { rotulo: 'Livre', cor: '#8ce99a', texto: 'Sem tarefa. Fica na copa.' },
   trabalhando: { rotulo: 'Trabalhando', cor: '#74c0fc', texto: '' },
@@ -58,13 +75,16 @@ export function pendencias(d) {
   if (!esperaPautas && hoje && (d.pautas || []).includes(hoje) && !videos.some((v) => v.data === hoje)) {
     lista.push({ chave: `pautas:${hoje}`, tipo: 'pautas', titulo: 'Escolher os temas de hoje', detalhe: 'Os temas da Carla para as séries do Miolo estão prontos. Responda no turno (/turno-series).' });
   }
-  for (const v of videos) {
-    if (v.status === 'revisado') lista.push({ chave: `aprovar:${v.id}`, tipo: 'aprovar', titulo: 'Aprovar roteiro', detalhe: v.titulo, video: v.id });
+  // o dia mais próximo primeiro: com estoque de vários dias, o de hoje não pode ficar no fim
+  const porDia = [...videos].sort((a, b) => (a.id < b.id ? -1 : 1));
+  for (const v of porDia) {
+    if (ehNovela(v) && v.etapa === 'aprovar-video') lista.push({ chave: `aprovar-video:${v.id}`, tipo: 'aprovar', titulo: 'Aprovar vídeo da novela', detalhe: v.titulo, video: v.id });
+    else if (v.status === 'revisado') lista.push({ chave: `aprovar:${v.id}`, tipo: 'aprovar', titulo: ehNovela(v) ? 'Aprovar roteiro da novela' : 'Aprovar roteiro', detalhe: v.titulo, video: v.id });
   }
-  for (const v of videos) {
+  for (const v of porDia) {
     if (v.status === 'pronto') {
-      const falta = Object.keys(REDES).filter((r) => !(v.postado && v.postado[r])).map((r) => REDES[r]);
-      const total = Object.keys(REDES).length;
+      const falta = redesDe(v).filter((r) => !(v.postado && v.postado[r])).map((r) => REDES[r]);
+      const total = redesDe(v).length;
       const parcial = falta.length < total;
       lista.push({ chave: `postar:${v.id}`, tipo: 'postar', titulo: parcial ? `Falta postar no ${falta.join(' e no ')}` : 'Postar vídeo', detalhe: v.titulo, video: v.id, acao: parcial ? `Postar ${total - falta.length}/${total}` : '' });
     }
@@ -243,6 +263,7 @@ export class Paineis {
     if (tipo === 'falta') { titulo = 'Falta você'; html = this.htmlFalta(d); }
     else if (tipo === 'videos') { titulo = 'Vídeos'; html = this.htmlVideos(d); }
     else if (tipo === 'mural') { titulo = 'Mural'; html = this.htmlMural(d); }
+    else if (tipo === 'novela') { titulo = 'Novela'; html = this.htmlNovela(d); }
     else if (tipo === 'agente') { titulo = pessoaDe(d, arg).nome; html = this.htmlFicha(d, arg); }
     else if (tipo === 'video') { titulo = 'Vídeo'; html = this.htmlVideo(d, arg); this.chaveVideo = this.chaveDoVideo(arg); }
     this.el.titulo.textContent = titulo;
@@ -273,16 +294,16 @@ export class Paineis {
     if (!videos.length) return '<p class="vazio">Nenhum vídeo ainda. Eles aparecem aqui quando o Roberto escreve o primeiro roteiro do turno.</p>';
     const grupos = new Map();
     for (const v of videos) { const k = v.data || 'sem data'; if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(v); }
-    let html = '';
+    let html = d.novela ? `<button class="cartao novela" data-abrir="novela"><strong>🎬 ${esc(d.novela.nome)}</strong><small>Temporada ${esc(d.novela.temporada)} · ver em que pé está cada episódio</small></button>` : '';
     for (const [data, lista] of grupos) {
       html += `<h3 class="grupo">${esc(nomeDoDia(data, d.hoje))}</h3><ul class="lista">`;
       for (const v of lista) {
-        const s = STATUS[v.status] || STATUS.rascunho;
+        const s = situacao(d, v);
         const redes = Object.keys(REDES).filter((r) => v.postado && v.postado[r]).map((r) => `${REDES[r]} ✓`);
         const extras = (redes.length ? redes : [v.arquivos.post ? 'legenda ✓' : '', v.arquivos.video ? 'vídeo ✓' : '', v.arquivos.capa ? 'capa ✓' : '']).filter(Boolean).join(' · ');
         html += `<li><button class="cartao video${s.voce ? ' voce' : ''}" data-abrir="video:${esc(v.id)}" style="--cor:${s.cor}">
-          <strong>${esc(v.titulo)}</strong>
-          ${etapasHtml(v.status)}
+          <strong>${ehNovela(v) ? '<span class="selo-novela">Novela</span> ' : ''}${esc(v.titulo)}</strong>
+          ${etapasHtml(v.status, s)}
           <span class="linha"><span class="chip" style="--cor:${s.cor}">${esc(s.rotulo)}</span>${s.proximo ? `<span>${s.voce ? '<b>' : ''}${esc(s.proximo)}${s.voce ? '</b>' : ''}</span>` : ''}</span>
           ${extras ? `<small>${extras}</small>` : ''}
         </button></li>`;
@@ -294,25 +315,25 @@ export class Paineis {
 
   chaveDoVideo(id) {
     const v = ((this.dados && this.dados.videos) || []).find((x) => x.id === id);
-    return v ? `${v.status}|${v.titulo}|${JSON.stringify(v.arquivos)}|${JSON.stringify(v.postado || {})}` : 'sumiu';
+    return v ? `${v.status}|${v.etapa || ''}|${v.titulo}|${JSON.stringify(v.arquivos)}|${JSON.stringify(v.postado || {})}` : 'sumiu';
   }
 
   // ---------- Um vídeo: etapa + pacote para postar ----------
   htmlVideo(d, id) {
     const v = (d.videos || []).find((x) => x.id === id);
     if (!v) return '<p class="vazio">Esse vídeo não está mais na lista.</p>';
-    const s = STATUS[v.status] || STATUS.rascunho;
+    const s = situacao(d, v);
     const base = `api/video/${encodeURIComponent(v.id)}`;
     let html = `<h3 class="titulo-video">${esc(v.titulo)}</h3>
       <p class="meta">${esc([v.formato, nomeDoDia(v.data, d.hoje)].filter(Boolean).join(' · '))}</p>
-      ${etapasHtml(v.status)}
+      ${etapasHtml(v.status, s)}
       <p class="linha"><span class="chip" style="--cor:${s.cor}">${esc(s.rotulo)}</span>${s.proximo ? `<span>Próximo: ${s.voce ? '<b>' : ''}${esc(s.proximo)}${s.voce ? '</b>' : ''}</span>` : ''}</p>`;
 
     html += '<h4>Vídeo</h4>';
     if (v.arquivos.video) {
       html += `<video class="player" controls playsinline preload="metadata" src="${base}/video.mp4"></video>
         <a class="acao larga" href="${base}/video.mp4?baixar=1" download="${esc(v.id)}.mp4">Baixar vídeo</a>`;
-    } else html += '<p class="vazio">O vídeo ainda não foi feito. O Edu faz depois que você aprova o roteiro.</p>';
+    } else html += `<p class="vazio">O vídeo ainda não foi feito. ${esc(ehNovela(v) ? pessoaDe(d, 'animador-novela').nome : 'O Edu')} faz depois que você aprova o roteiro.</p>`;
 
     if (v.arquivos.capa) {
       html += `<h4>Capa</h4>
@@ -325,7 +346,8 @@ export class Paineis {
 
     if (v.status === 'pronto' || v.status === 'postado') {
       html += '<h4>Já postou?</h4><div class="postei">';
-      for (const [r, nome] of Object.entries(REDES)) {
+      for (const r of redesDe(v)) {
+        const nome = REDES[r];
         const quando = v.postado && v.postado[r];
         html += quando
           ? `<p class="linha feito"><span class="chip" style="--cor:#748ffc">${esc(nome)} ✓</span><small>${esc(dataPostado(quando, d.hoje))}</small><button class="link" data-postei="${r}" data-feito="0">desfazer</button></p>`
@@ -377,6 +399,31 @@ export class Paineis {
       pre.textContent = await r.text();
       det.dataset.lido = '1';
     } catch { pre.textContent = 'Não consegui ler o arquivo.'; }
+  }
+
+  // ---------- Novela: em que pé está cada episódio (sem spoiler) ----------
+  htmlNovela(d) {
+    const n = d.novela;
+    if (!n) return '<p class="vazio">Nenhuma novela em andamento.</p>';
+    const ids = new Set((d.videos || []).map((v) => v.id));
+    const prontos = n.episodios.filter((e) => e.etapa === 'pronto' || e.etapa === 'postado').length;
+    const reais = n.sumiu ? `R$ ${Number(n.sumiu).toLocaleString('pt-BR')}` : '—';
+    return `<h3 class="titulo-video">${esc(n.nome)}</h3>
+      <p class="meta">Temporada ${esc(n.temporada)} · ${prontos} de ${n.episodios.length} episódios prontos · no visor do caixa: ${esc(reais)}</p>
+      <ol class="lista episodios">${n.episodios.map((e) => {
+        const vez = e.n === n.daVez;
+        const cor = e.etapa === 'postado' ? '#748ffc' : e.etapa === 'pronto' ? '#69db7c' : e.quem === 'dono' ? '#4dabf7' : e.passo > 0 ? '#b197fc' : vez ? '#ffd43b' : '#adb5bd';
+        const quem = e.quem === 'dono' ? '<b>Você</b>' : e.quem ? esc(pessoaDe(d, e.quem).nome) : '';
+        const passos = Array.from({ length: e.passos }, (_, i) => `<span class="${i < e.passo ? 'feita' : ''}"></span>`).join('');
+        const dentro = `<strong>${esc(e.n)}. ${esc(e.titulo || 'Sem título')}</strong>
+          <span class="etapas" style="--cor:${cor}" role="img" aria-label="Etapa ${e.passo} de ${e.passos}: ${esc(e.rotulo)}">${passos}</span>
+          <span class="linha"><span class="chip" style="--cor:${cor}">${vez ? 'Agora · ' : ''}${esc(e.rotulo)}</span>${quem && (vez || e.passo > 0) ? `<span>${quem} ${esc(e.proximo)}</span>` : ''}</span>
+          ${e.nota ? `<small>${esc(e.nota)}</small>` : ''}`;
+        return e.video && ids.has(e.video)
+          ? `<li><button class="cartao video${vez ? ' voce' : ''}" data-abrir="video:${esc(e.video)}" style="--cor:${cor}">${dentro}</button></li>`
+          : `<li><div class="cartao video${vez ? ' voce' : ''}" style="--cor:${cor}">${dentro}</div></li>`;
+      }).join('')}</ol>
+      ${n.pendencias.length ? `<h4>Pendências</h4><ul class="itens">${n.pendencias.map((p) => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
   }
 
   // ---------- Mural ----------
@@ -460,8 +507,7 @@ export class Paineis {
   }
 }
 
-function etapasHtml(status) {
-  const s = STATUS[status] || STATUS.rascunho;
+function etapasHtml(status, s = STATUS[status] || STATUS.rascunho) {
   const ajuste = status === 'ajustar';
   return `<span class="etapas" style="--cor:${s.cor}" role="img" aria-label="Etapa: ${esc(s.rotulo)}">${ETAPAS.map((nome, i) => {
     const cls = i < s.etapa || (i === s.etapa && !ajuste) ? 'feita' : i === s.etapa && ajuste ? 'ajuste' : '';

@@ -5,11 +5,12 @@
 // "alto":  salas empilhadas com o corredor na lateral (celular em pé).
 
 import * as A from './arte.js';
+import * as N from './arte-novela.js';
 
 const T = A.T;
 const MARGEM = 16;
 const ALTURA = { cima: 10, baixo: 9 };
-const LARGURA_MIN = { gerente: 13, estudio: 13, copa: 13, equipe: 11, vazia: 9 };
+const LARGURA_MIN = { gerente: 13, estudio: 13, copa: 13, novela: 13, equipe: 11, vazia: 9 };
 const LARGURA_ALTO = 13;
 // Linha da porta lateral (modo "alto"), contada a partir do topo da sala.
 const PORTA_LATERAL = { gerente: 5, estudio: 5, copa: 4 };
@@ -19,6 +20,7 @@ export const ESTILOS = {
   estudio: { parede: '#2a2638', rodape: '#1c1a26', piso: (x, y, w, h) => A.pisoGrade(x, y, w, h, '#24222e', '#2e2b3c', 16) },
   equipe: { parede: '#e6ebef', rodape: '#c2c9d0', piso: (x, y, w, h) => A.pisoXadrez(x, y, w, h, '#c9d1dc', '#bec7d3', 16) },
   copa: { parede: '#cfe6d8', rodape: '#a9c8b5', piso: (x, y, w, h) => A.pisoXadrez(x, y, w, h, '#f1e4cc', '#e3d0b0', 8) },
+  novela: { parede: '#43283f', rodape: '#2a1728', piso: (x, y, w, h) => A.pisoMadeira(x, y, w, h, '#5a3d36', '#4b312b') },
   vazia: { parede: '#dcd6cc', rodape: '#bfb8ac', piso: (x, y, w, h) => A.pisoConcreto(x, y, w, h) },
 };
 const PISO_CORREDOR = (x, y, w, h) => A.pisoMadeira(x, y, w, h, '#dcc8a6', '#cdb68f');
@@ -32,6 +34,8 @@ const APARENCIA = {
   'social-virais': { cabelo: '#e0a84a', pele: '#f3cfb0', estilo: 'coque' },
   'revisora-virais': { cabelo: '#3b2418', pele: '#8d5a3b', estilo: 'longo', oculos: true },
   'editor-virais': { cabelo: '#1f1a1a', pele: '#d9a27a', estilo: 'curto', fone: true },
+  'roteirista-novela': { cabelo: '#b5402a', pele: '#f1c7a3', estilo: 'curto', oculos: true },
+  'animador-novela': { cabelo: '#2b2430', pele: '#c68b62', estilo: 'curto', fone: true },
 };
 export function aparencia(pessoa) {
   const base = APARENCIA[pessoa.id];
@@ -47,6 +51,8 @@ export function tipoDeTela(pessoa) {
   const t = `${pessoa.id} ${pessoa.cargo || ''}`.toLowerCase();
   if (t.includes('gerente')) return 'painel';
   if (t.includes('cacad') || t.includes('caçad')) return 'videos';
+  if (t.includes('novela') && t.includes('rotei')) return 'maquina';
+  if (t.includes('3d')) return 'cena3d';
   if (t.includes('rotei')) return 'texto';
   if (t.includes('social')) return 'hashtags';
   if (t.includes('revis')) return 'checklist';
@@ -69,7 +75,7 @@ function normalizar(salasCfg, equipe) {
     (porId.get(pessoa.sala) || reserva).membros.push(pessoa);
   }
   for (const s of salas) {
-    s.tipoEfetivo = s.tipo === 'equipe' && s.membros.length === 0 ? 'vazia' : s.tipo;
+    s.tipoEfetivo = (s.tipo === 'equipe' || s.tipo === 'novela') && s.membros.length === 0 ? 'vazia' : s.tipo;
     s.estilo = ESTILOS[s.tipoEfetivo];
   }
   return salas;
@@ -167,6 +173,7 @@ function contexto(p, s) {
     parede(desenhar) { p.paredesDin.push(desenhar); },
     luz(l) { p.luzes.push(l); },
     assento(id, a) { p.assentos[id] = { sala: s.id, tile: [s.x + a.tx, s.y + a.ty], ...a }; },
+    area(x, y, w, h, vista) { p.areas.push({ x, y, w, h, vista }); }, // clicar aqui abre um painel
     ponto(pt) { p.pontos.push({ sala: s.id, tile: [s.x + pt.tx, s.y + pt.ty], ocupante: null, ...pt }); },
   };
 }
@@ -283,6 +290,113 @@ function mobiliarEquipe(c) {
   c.item(Y(h), () => A.planta(X(0) + 2, Y(h) - 18)); c.bloq(0, h - 1);
 }
 
+// Sala das novelas: à direita, o set (cenário da lanchonete, elenco, câmera no trilho);
+// à esquerda, o mural de pistas do roteiro e a ilha 3D.
+// Feita para a fileira de cima (e para o celular em pé, com 13 de largura).
+function mobiliarNovela(c) {
+  const { X, Y, w } = c;
+  const sx = X(w - 8), largura = N.SET.largura, topo = Y(0), tampo = topo + N.SET.balcao;
+  const membro = (tela) => c.s.membros.find((m) => tipoDeTela(m) === tela);
+  const escreve = membro('maquina') || c.s.membros[0], anima = membro('cena3d') || c.s.membros.find((m) => m !== escreve);
+  const trabalha = (cena, p) => !!p && cena.estadoDe(p.id) === 'trabalhando';
+
+  // as luzes do set sobem e descem aos poucos; a claquete bate quando começa a gravar
+  const st = { t: 0, luz: 0, gravando: false, inicio: -1e9, camera: 0, fala: null };
+  const andar = (cena) => {
+    if (cena.t === st.t) return st;
+    const dt = Math.min(100, Math.max(0, cena.t - st.t)); st.t = cena.t;
+    const g = trabalha(cena, anima);
+    if (g && (!st.gravando || cena.t - st.inicio > 26000)) st.inicio = cena.t;
+    st.gravando = g;
+    st.luz += ((g ? 1 : 0) - st.luz) * Math.min(1, dt / 380);
+    const alvo = g ? Math.sin(cena.t / 2600) : -0.75;
+    st.camera += (alvo - st.camera) * Math.min(1, dt / 500);
+    return st;
+  };
+  const novela = (cena) => cena.novela || {};
+
+  // ---- set ----
+  c.estatico(() => N.palco(sx + 1, Y(2), largura - 2, 4 * T - 6));
+  c.item(Y(3), (cena) => {
+    const s = andar(cena), n = novela(cena), ep = (n.episodios || []).find((e) => e.n === n.daVez);
+    N.fachada(sx, topo, largura, { t: cena.t, luz: s.luz, noite: cena.noite, ep: n.daVez, passo: ep ? ep.passo : 0, passos: ep ? ep.passos : 8 });
+  });
+  c.item(Y(4), (cena) => { const s = andar(cena); s.fala = N.elenco(sx, tampo + 1, { t: cena.t, luz: s.luz, noite: cena.noite, gravando: s.gravando }); });
+  c.item(Y(5) + 4, (cena) => {
+    const s = andar(cena);
+    N.balcao(sx + 2, tampo, largura - 4);
+    // set apagado: tudo mais escuro; gravando: só um pouco, para a luz do canhão aparecer
+    A.R(sx, topo + 15, largura, N.SET.balcao + 5, `rgba(24,12,34,${(0.3 - 0.14 * s.luz).toFixed(3)})`);
+    const alvo = s.fala ? s.fala.x : sx + 62;
+    N.canhao(sx + 14, topo + 22, alvo, tampo, s.luz); N.canhao(sx + largura - 14, topo + 22, alvo, tampo, s.luz);
+    N.suporteCanhao(sx + 11, topo + 16, s.luz); N.suporteCanhao(sx + largura - 18, topo + 16, s.luz);
+    N.registradora(sx + largura - 28, tampo, novela(cena).sumiu, cena.t, s.luz);
+    N.falaDoElenco(s.fala, tampo + 1);
+    N.rampa(sx, Y(6) - 4, largura, cena.t, s.luz);
+  });
+  c.bloq(w - 8, 2, 8, 4);
+  c.estatico(() => {
+    if (w >= 15) { N.cabo(sx + 4, Y(6) + 6, X(w - 8) - 22, Y(8) + 4); N.cabo(X(w - 8) - 22, Y(8) + 4, X(4) + 6, Y(7)); }
+    N.fitaNoChao(X(w - 8) - 10, Y(8) - 2);
+    N.tapeteFilme(X(w - 6) - 9, Y(7) + 6, 66, 38);
+    N.trilho(sx + 6, Y(6) + 8, largura - 12);
+  });
+  c.item(Y(7), (cena) => {
+    const s = andar(cena);
+    A.softbox(sx - 4, Y(6) - 13, s.luz > 0.3); A.softbox(sx + largura - 13, Y(6) - 13, s.luz > 0.3);
+    N.cameraNoTrilho(sx + 62 + Math.round(s.camera * 30), Y(6) + 14, cena.t, s.gravando);
+    N.claqueteGrande(sx + 62, Y(5) - 18, cena.t - s.inicio, novela(cena).daVez);
+  });
+  c.bloq(w - 8, 6, 8, 1);
+  c.luz({ x: sx + 48, y: topo + 8, r: 46, cor: '255,110,140', quando: () => true });
+  c.luz({ x: sx + 62, y: topo + 34, r: 40, cor: '255,214,140', quando: () => true });
+  c.luz({ x: sx + 62, y: tampo, r: 74, cor: '255,240,190', forca: 0.45, quando: (cena) => trabalha(cena, anima) });
+  c.area(sx, topo, largura, 6 * T, 'novela');
+
+  // cadeiras de diretor: quem está livre pode assistir à gravação
+  for (const tx of [w - 6, w - 4]) {
+    c.item(Y(8) + 9, () => N.cadeiraDiretor(X(tx), Y(8) + 3));
+    c.ponto({ tx, ty: 8, pose: 'sentado-costas', sx: X(tx) + 2, sy: Y(8) - 7, sort: Y(8) + 8, atividade: 'assistindo' });
+  }
+  c.item(Y(9) + 6, (cena) => { N.balde(X(w - 2) - 4, Y(9) + 5); N.sacoVivo(X(w - 1) - 6, Y(9) + 5, cena.t); }); c.bloq(w - 2, 8, 2, 1);
+
+  // ---- roteirista ----
+  const livre = (w - 8) * T;
+  c.parede((cena) => {
+    N.muralDePistas(X(0) + 8, topo + 5, livre - 16, 25, cena.t, trabalha(cena, escreve));
+    N.varal(X(0) + 3, topo + 1, livre - 6, cena.t, cena.noite);
+  });
+  c.item(Y(4), (cena) => {
+    const id = escreve && escreve.id, on = trabalha(cena, escreve);
+    A.mesaTrabalho(X(1) + 1, Y(3), 46);
+    A.monitor(X(1) + 13, Y(3) - 17, 22, 15, (x, y, ww, hh) => cena.desenharTela(id, 'maquina', x, y, ww, hh));
+    N.luminariaBanco(X(1) + 2, Y(3), on || cena.noite);
+    N.pilhaRoteiros(X(3) + 5, Y(3) + 1, 3 + (on ? Math.floor(cena.t / 9000) % 4 : 0));
+    if (id) { A.canecas(X(1) + 3, Y(3) + 3, cena.canecas(id)); if (cena.estadoDe(id) === 'erro') A.fumaca(X(1) + 24, Y(3) - 18, cena.t); }
+  });
+  c.bloq(1, 3, 3, 1);
+  c.item(Y(4) + 1, (cena) => N.lixeira(X(4) + 3, Y(4), cena.t, trabalha(cena, escreve), X(2) + 8, Y(4) - 6)); c.bloq(4, 3);
+  c.item(Y(4) + 9, () => A.cadeira(X(2) + 1, Y(4) + 4, '#a61e4d'));
+  if (escreve) c.assento(escreve.id, { tx: 2, ty: 4, pose: 'sentado-costas', sx: X(2) + 2, sy: Y(4) - 7, sort: Y(4) + 8, fx: X(2) + 8, fy: Y(4) + 14, tela: 'maquina' });
+  c.luz({ x: X(1) + 8, y: Y(3) - 4, r: 26, cor: '255,226,150', quando: () => true });
+  if (w >= 15) { c.item(Y(4) + 6, (cena) => N.pipoqueira(X(5) + 2, Y(4) + 6, cena.t, andar(cena).gravando)); c.bloq(5, 3, 2, 1); }
+
+  // ---- animador ----
+  c.item(Y(7), (cena) => {
+    const id = anima && anima.id, on = trabalha(cena, anima);
+    N.ilha3D(X(1) - 4, Y(6), 68);
+    A.monitor(X(1), Y(6) - 22, 38, 20, (x, y, ww, hh) => cena.desenharTela(id, 'cena3d', x, y, ww, hh));
+    N.holograma(X(4) + 1, Y(6) - 1, cena.t, on, Math.floor(cena.t / 5200));
+    if (id) { A.canecas(X(1) - 2, Y(6) + 1, cena.canecas(id)); if (cena.estadoDe(id) === 'erro') A.fumaca(X(2), Y(6) - 22, cena.t); }
+  });
+  c.bloq(1, 6, 4, 1);
+  c.item(Y(7) + 9, () => A.cadeira(X(2) + 1, Y(7) + 4, '#0b7285'));
+  if (anima) c.assento(anima.id, { tx: 2, ty: 7, pose: 'sentado-costas', sx: X(2) + 2, sy: Y(7) - 7, sort: Y(7) + 8, fx: X(2) + 8, fy: Y(7) + 14, tela: 'cena3d' });
+  c.luz({ x: X(4) + 1, y: Y(6) - 14, r: 26, cor: '90,220,240', quando: (cena) => trabalha(cena, anima) });
+  c.item(Y(10), (cena) => N.arara(X(2) - 2, Y(10) - 2, cena.t)); c.bloq(2, 9, 3, 1);
+  c.item(Y(10), () => A.planta(X(0) + 2, Y(10) - 18)); c.bloq(0, 9);
+}
+
 function mobiliarVazia(c) {
   const { X, Y, w, h } = c;
   c.estatico(() => A.placaEmBreve(X(w) - 60, Y(0) + 9));
@@ -345,7 +459,7 @@ function mobiliarCopa(c) {
   c.ponto({ tx: w - 2, ty: h - 1, pose: 'em-pe', dir: 'dir', fx: X(w - 2) + 8, fy: Y(h - 1) + 14, atividade: 'agua' });
 }
 
-const MOBILIA = { gerente: mobiliarGerente, estudio: mobiliarEstudio, equipe: mobiliarEquipe, vazia: mobiliarVazia, copa: mobiliarCopa };
+const MOBILIA = { gerente: mobiliarGerente, estudio: mobiliarEstudio, novela: mobiliarNovela, equipe: mobiliarEquipe, vazia: mobiliarVazia, copa: mobiliarCopa };
 
 // Luz de teto de cada sala (só aparece à noite). Cor e força combinam com a sala:
 // escritório branco e frio, gerente e copa quentes, estúdio lilás e mais fraco,
@@ -355,6 +469,7 @@ const LUZ_TETO = {
   gerente: { cor: '255,208,150', forca: 0.75 },
   estudio: { cor: '196,178,255', forca: 0.7 },
   copa: { cor: '255,224,168', forca: 0.8 },
+  novela: { cor: '255,190,170', forca: 0.55 },
   vazia: { cor: '235,228,212', forca: 0.4 },
 };
 function iluminarSala(p, s) {
@@ -412,7 +527,7 @@ function mobiliarCorredor(p) {
 export function gerarPlanta(salasCfg, equipe, orientacao) {
   const p = {
     orientacao, salas: normalizar(salasCfg, equipe), portas: new Set(),
-    itens: [], estaticos: [], paredesDin: [], luzes: [], assentos: {}, pontos: [],
+    itens: [], estaticos: [], paredesDin: [], luzes: [], assentos: {}, pontos: [], areas: [],
   };
   if (orientacao === 'alto') montarAlto(p); else montarLargo(p);
   p.ox = MARGEM; p.oy = MARGEM;
@@ -565,6 +680,6 @@ export function placas(p) {
     const { lado, local } = s.porta;
     if (lado === 'baixo') return { texto: s.nome, x: X(s.x + local.x + 2) + 4, y: Y(s.y + s.h), alinha: 'esq' };
     if (lado === 'cima') return { texto: s.nome, x: X(s.x + local.x + 2) + 4, y: Y(s.y), alinha: 'esq' };
-    return { texto: s.nome, x: X(s.x) + (s.w * T) / 2, y: Y(s.y), alinha: 'centro' };
+    return { texto: s.nome, x: X(s.x) + ((s.tipoEfetivo === 'novela' ? s.w - 8 : s.w) * T) / 2, y: Y(s.y), alinha: 'centro' };
   });
 }

@@ -6,7 +6,7 @@
 //
 // --raiz aponta para outra pasta com a mesma estrutura do projeto
 // (escritorio/equipe.json, escritorio/salas.json, estado/agentes/*.json,
-// estado/eventos.jsonl, crescimento/). Serve para testar sem mexer no estado real.
+// estado/eventos.jsonl, crescimento/, novelas/painel.json). Serve para testar sem mexer no estado real.
 //
 // Rotas:
 //   /              a página (escritorio/publico/)
@@ -46,9 +46,11 @@ const ARQ = {
   eventos: path.join(RAIZ, 'estado', 'eventos.jsonl'),
   videos: path.join(RAIZ, 'crescimento', 'videos'),
   pautas: path.join(RAIZ, 'crescimento', 'pautas'),
+  novela: path.join(RAIZ, 'novelas', 'painel.json'), // resumo sem spoiler, escrito por ferramentas/novela.mjs
 };
 const MAX_EVENTOS = 40;
-const MAX_VIDEOS = 30;   // os mais novos (a pasta começa pela data)
+const MAX_VIDEOS = 30;   // os mais novos (a pasta começa pela data)...
+const DIAS_VIDEOS = 7;   // ...e todos desta semana para a frente, mesmo com estoque de muitos dias
 const MAX_PAUTAS = 7;
 const ID_VIDEO = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 const ARQUIVOS_VIDEO = {
@@ -118,9 +120,12 @@ function lerEventos() {
 // ---------- vídeos e pautas (crescimento/) ----------
 function pastasDeVideo() {
   try {
+    const d = new Date(); d.setDate(d.getDate() - DIAS_VIDEOS);
+    const desde = `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
     return fs.readdirSync(ARQ.videos, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && ID_VIDEO.test(d.name))
-      .map((d) => d.name).sort().reverse().slice(0, MAX_VIDEOS);
+      .filter((p) => p.isDirectory() && ID_VIDEO.test(p.name))
+      .map((p) => p.name).sort().reverse()
+      .filter((nome, i) => i < MAX_VIDEOS || (/^\d{4}-/.test(nome) && nome.slice(0, 10) >= desde) || nome.includes('-novela-'));
   } catch { return []; }
 }
 
@@ -139,6 +144,13 @@ function inicioDoArquivo(arq, bytes = 2048) {
   } catch { return ''; } finally { if (fd !== undefined) fs.closeSync(fd); }
 }
 
+// Redes em que o vídeo sai: todas, ou só as da linha "redes:" do roteiro.md (as novelas são só TikTok).
+function redesDe(texto) {
+  const linha = (texto.match(/^redes:\s*(.+)$/m) || [])[1] || '';
+  const so = Object.keys(REDES).filter((r) => linha.toLowerCase().includes(r));
+  return so.length ? so : Object.keys(REDES);
+}
+
 function lerVideos() {
   return pastasDeVideo().map((id) => {
     const pasta = path.join(ARQ.videos, id);
@@ -152,6 +164,8 @@ function lerVideos() {
       titulo: achar(/^#\s+(.+)$/m) || id,
       status: achar(/^status:\s*([\p{L}-]+)/mu).toLowerCase() || (tem.roteiro ? 'rascunho' : 'sem-roteiro'),
       formato: achar(/^formato:\s*(.+)$/m),
+      etapa: achar(/^etapa:\s*([\w-]+)/m),   // só nas novelas
+      redes: redesDe(topo),
       // quando o dono marcou que postou em cada rede ('' = ainda não)
       postado: Object.fromEntries(Object.keys(REDES).map((r) => [r, achar(new RegExp(`^postado_${r}:\\s*(.+)$`, 'm'))])),
       arquivos: tem,
@@ -174,6 +188,7 @@ function montarEstado() {
     eventos: lerEventos(),
     videos: lerVideos(),
     pautas: lerPautas(),
+    novela: lerJson(ARQ.novela, null),
     hoje: hojeLocal(),
     agora: new Date().toISOString(),
   };
@@ -183,7 +198,7 @@ function montarEstado() {
 function assinatura() {
   const partes = [hojeLocal()];
   const marca = (arq) => { try { const s = fs.statSync(arq); partes.push(arq, s.size, s.mtimeMs); } catch { partes.push(arq, '-'); } };
-  marca(ARQ.equipe); marca(ARQ.salas); marca(ARQ.eventos);
+  marca(ARQ.equipe); marca(ARQ.salas); marca(ARQ.eventos); marca(ARQ.novela);
   try { for (const n of fs.readdirSync(ARQ.agentes).sort()) marca(path.join(ARQ.agentes, n)); } catch { partes.push('sem-agentes'); }
   for (const id of pastasDeVideo()) for (const nome of Object.keys(ARQUIVOS_VIDEO)) marca(path.join(ARQ.videos, id, nome));
   partes.push(lerPautas().join(','));
@@ -230,6 +245,7 @@ vigiar(path.dirname(ARQ.eventos));
 // crescimento/ é dos agentes: o servidor não cria nada lá, só olha.
 vigiar(ARQ.videos, { criar: false, recursivo: true });
 vigiar(ARQ.pautas, { criar: false });
+vigiar(path.dirname(ARQ.novela), { criar: false });
 setInterval(verificar, 1000);
 setInterval(() => { for (const res of clientes) res.write(': ainda aqui\n\n'); }, 25000);
 verificar();
@@ -324,11 +340,13 @@ function marcarPostado(id, rede, feito) {
   const status = linhas[iStatus].replace(/^status:\s*/, '').trim().toLowerCase();
   if (status !== 'pronto' && status !== 'postado') return { erro: 409, msg: `o vídeo está "${status}", não pronto` };
   const chave = (r) => new RegExp(`^postado_${r}:`);
+  const redes = redesDe(texto);
+  if (!redes.includes(rede)) return { erro: 409, msg: `este vídeo não sai no ${REDES[rede]}` };
   const marcados = {};
   for (const r of Object.keys(REDES)) marcados[r] = linhas.find((l) => chave(r).test(l)) || '';
   const sem = linhas.filter((l) => !Object.keys(REDES).some((r) => chave(r).test(l)));
   if (feito) marcados[rede] = marcados[rede] || `postado_${rede}: ${agoraLocal()}`; else marcados[rede] = '';
-  const todas = Object.values(marcados).every(Boolean);
+  const todas = redes.every((r) => marcados[r]);
   const iS = sem.findIndex((l) => /^status:\s*/.test(l));
   sem[iS] = `status: ${todas ? 'postado' : 'pronto'}`;
   sem.splice(iS + 1, 0, ...Object.keys(REDES).map((r) => marcados[r]).filter(Boolean));

@@ -6,6 +6,10 @@ crescimento/pautas/*
 crescimento/videos/*
 !crescimento/**/.gitkeep
 /cortes/
+# Novelas: a memória, os episódios e a pesquisa contam o final da história
+/novelas/
+/rascunhos/novelinhas/
+/pesquisa/novelinhas*.md
 .remotion/
 producao/
 metricas/

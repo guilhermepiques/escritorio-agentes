@@ -111,6 +111,7 @@ As regras das plataformas, com fontes, estão em [`pesquisa/regras-plataformas.m
 | **Sala do gerente** | Gerson, sozinho |
 | **Estúdio** | Edu (e o estúdio de vídeo que ele opera) |
 | **Sala das séries** (a antiga sala de crescimento; renomeada em 10/12/2026) | Carla, Roberto, Samanta e Renata |
+| **Sala das novelas** (24/12/2026) | Roni e Pedro |
 | **Sala de produtos** (criada depois) | a equipe de produtos do TikTok Shop e da Shopee |
 
 - Se o escritório precisar saber a sala de cada um, `escritorio/equipe.json` pode ganhar o campo `"sala"`. O formato é combinado entre a sessão do escritório e a dos agentes, e a ferramenta `ferramentas/escritorio.mjs` continua a mesma.
@@ -187,6 +188,20 @@ As regras das plataformas, com fontes, estão em [`pesquisa/regras-plataformas.m
 - **Equipe:** sem funcionário novo e sem sala nova. A Carla passa a escolher os **temas** dos episódios (o formato é fixo). A sala de crescimento virou **sala das séries**.
 - **Perfil guarda-chuva:** Miolo na foto, bio com cortes + quiz + curiosidades, **@ sem mudar** (a conta vai para o TikTok Shop). No Shop, o Miolo talvez siga como apresentador, conforme o tipo de vídeo (o dono quer vídeos de produto mais realistas também): decidir depois dos 1.000 seguidores.
 - **Sem plano de testes fixo e métricas só quando o dono pedir.**
+
+### Sala das novelas (decidido em 24/12/2026)
+
+- **Por quê:** a conta nova existe só para isso: chegar aos **1.000 seguidores** e abrir o TikTok Shop o quanto antes, com novelinhas em 3D. O episódio 1 foi aprovado e é o padrão de estilo.
+- **Conta:** outra conta no TikTok, só de novelas, com nome que serve para várias. Sem Instagram. Nome e @ ficam em `privado/`.
+- **Equipe:** dois funcionários novos, na sala das novelas: **Roni**, roteirista de novela (o que acontece), e **Pedro**, animador 3D (como aparece na tela). Gerson, Renata e Samanta são compartilhados e leem só o manual da novela. **A Samanta não sabe o final**, para não soltar spoiler. Roberto e Edu não entram.
+- **Turno:** `/turno-novela`. O dono aprova duas vezes: **roteiro** e **vídeo final**. Vozes e render rodam em segundo plano, sem cota. Quando dois episódios fecham a mesma história, os roteiros saem juntos; a animação é um por vez.
+- **Memória:** `ferramentas/novela.mjs`, com os dados em `novelas/` (fora do Git). Guarda etapa de cada episódio, resumo, o que cada personagem sabe, pistas, promessas e o que já existe no estúdio. Qualquer sessão nova continua a partir dela. Serve para outras novelas depois.
+- **Persuasão:** lista de 8 itens conferida em todo episódio (`conhecimento/novelas.md`). Limite: nunca prometer o que o próximo não entrega.
+- **Sigilo:** o final, a pesquisa de roteiro e o estúdio 3D da novela ficam fora do Git.
+- **Disco:** tudo no HD (`D:`), nada no SSD. `novela.mjs rodar` põe temporários e modelos em `novelas/.cache/`.
+- **Rótulo de IA:** ligado nas novelas.
+- **Sala:** um set de filmagem na fileira de cima, com o cenário da lanchonete, o elenco no balcão, a câmera no trilho e o mural de pistas. Mostra o episódio da vez, as etapas e o valor do caixa; clicar no set abre o painel da novela. A copa ficou mais larga, porque a equipe cresceu.
+- **Painéis:** Vídeos passou a mostrar todos os vídeos desta semana para a frente (antes, só os 30 mais novos, e um estoque grande escondia os dias mais próximos). Falta você põe o dia mais próximo primeiro.
 
 ## 9. Pontos em aberto
 

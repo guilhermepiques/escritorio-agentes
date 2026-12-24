@@ -19,14 +19,14 @@ Na primeira vez, o Windows pode perguntar se o **Node.js** pode receber conexõe
 
 ## Como funciona
 
-1. Os agentes trabalham quando o dono roda `/turno-series`. A cada mudança, cada um roda `node ferramentas/escritorio.mjs status ...`, que grava um arquivo em `estado/`.
+1. Os agentes trabalham quando o dono roda `/turno-series`, `/turno-cortes` ou `/turno-novela`. A cada mudança, cada um roda `node ferramentas/escritorio.mjs status ...`, que grava um arquivo em `estado/`.
 2. O servidor (`servidor.mjs`) lê esses arquivos e avisa a página na hora (Server-Sent Events). Ele só **lê**: com a página fechada, os agentes trabalham do mesmo jeito.
 3. A página (`publico/`) monta a planta a partir de `salas.json` e anima cada pessoa conforme o estado.
 
 | Estado | O que aparece |
 |---|---|
 | `livre` | vai para a copa: café, geladeira, bebedouro, mesinha, sofá ou videogame |
-| `trabalhando` | senta na mesa e digita; a tela mostra o trabalho do cargo; balão com a tarefa e o tempo; uma caneca de café a cada 5 min (máx. 5) e gota de suor depois de 30 min. No estúdio, a placa NO AR acende, a claquete bate, as luzes ligam e o microfone solta ondas |
+| `trabalhando` | senta na mesa e digita; a tela mostra o trabalho do cargo; balão com a tarefa e o tempo; uma caneca de café a cada 5 min (máx. 5) e gota de suor depois de 30 min. No estúdio, a placa NO AR acende, a claquete bate, as luzes ligam e o microfone solta ondas. Na sala das novelas, o set ganha vida (ver abaixo) |
 | `esperando` | fica em pé no lugar com uma ampulheta; depois de 3 min fica impaciente (bate o pé, olha o relógio); depois de 15 min senta no chão e cochila |
 | `erro` | "!" vermelho, tela vermelha soltando fumaça, a sala pisca em vermelho com uma sirene, e o Gerson vai até a mesa de quem travou |
 
@@ -41,6 +41,8 @@ O dia e a noite seguem o relógio do PC: janelas, céu da cidade e luzes acesas 
 | **Mural** | os últimos eventos dos agentes. O número azul indica quantos são novos |
 | **Sino** | liga ou desliga o som do aviso. Começa desligado, porque o navegador só toca som depois de um clique |
 
+- **Novela:** clique no set da sala das novelas (ou no cartão no alto de **Vídeos**) para ver em que pé está cada episódio, de quem é a vez e as pendências, sem spoiler. Os episódios também aparecem em **Vídeos** com o selo Novela e só com o botão **Postei no TikTok** (linha `redes: tiktok` do `roteiro.md`).
+- **Vídeos** mostra os 30 mais novos, todos os desta semana para a frente e todos os episódios de novela. **Falta você** põe o dia mais próximo primeiro.
 - Clique num boneco (ou no balão dele) para ver a **ficha**: cargo, sala, estado, tarefa, há quanto tempo e os últimos eventos.
 - Quando aparece algo novo em "Falta você", toca o som (se o sino estiver ligado) e a aba pisca até você voltar para ela.
 - No celular em pé, os botões ficam embaixo.
@@ -54,6 +56,7 @@ O dia e a noite seguem o relógio do PC: janelas, céu da cidade e luzes acesas 
 | `../estado/agentes/<id>.json` | o que cada agente está fazendo: `{ "id", "estado", "tarefa", "desde" }` (escrito por `ferramentas/escritorio.mjs`) |
 | `../estado/eventos.jsonl` | um evento por linha: `{ "ts", "agente", "texto", "ref"? }` (vai para o mural; `ref` é o id do vídeo) |
 | `../crescimento/videos/<id>/` | só lidos: título e `status:` do `roteiro.md`, `post.md`, `revisao.md` e `video.mp4` |
+| `../novelas/painel.json` | só lido: resumo da novela em andamento, sem spoiler (escrito por `ferramentas/novela.mjs`) |
 | `../crescimento/pautas/AAAA-MM-DD.md` | só lido: diz se as pautas do dia já existem |
 | `servidor.mjs` | o servidor local (só lê; a única escrita é o botão "Postei", que grava `postado_<rede>:` e o `status:` no `roteiro.md` de um vídeo pronto e um evento no mural) |
 | `publico/js/dados.js` | de onde vêm os dados (trocar este arquivo basta para ler de outro lugar, como um banco na internet) |
@@ -62,13 +65,22 @@ O dia e a noite seguem o relógio do PC: janelas, céu da cidade e luzes acesas 
 | `publico/js/planta.js` | gera a planta e os móveis de cada tipo de sala |
 | `publico/js/agentes.js` | para onde cada boneco vai e como é desenhado |
 | `publico/js/arte.js` | toda a arte, desenhada em código |
+| `publico/js/arte-novela.js` | a arte da sala das novelas (cenário, elenco de salgados, câmera, holograma) |
 | `esbocos/plantas.html` | o esboço das 3 plantas que o dono comparou |
+
+### Sala das novelas
+
+Um set de filmagem. O que ela **informa**: a placa ao lado do letreiro mostra o **episódio da vez** e uma lâmpada para cada etapa vencida (a amarela pisca na atual); o visor do caixa mostra o **valor que já sumiu** na história.
+
+- **Roteirista trabalhando:** a página do roteiro vai sendo escrita, o mural de pistas acende um suspeito por vez, a pilha de roteiros cresce e as bolinhas de papel voam para a lixeira.
+- **Animador trabalhando:** a claquete bate, as luzes do set sobem, o elenco conversa em duplas com o canhão de luz em quem fala, a câmera anda no trilho, a pipoqueira estoura e o holograma gira na mesa.
+- **Ninguém trabalhando:** set na penumbra, salgados piscando e olhando em volta (à noite, alguns cochilam). Quem está livre pode assistir das cadeiras de diretor.
 
 ### Sala nova
 
 Uma linha a mais em `salas.json`:
 
-- `tipo`: `equipe` (mesas, uma por pessoa), `gerente`, `estudio` ou `copa`. Uma sala `equipe` sem ninguém aparece como "em breve".
+- `tipo`: `equipe` (mesas, uma por pessoa), `gerente`, `estudio`, `novela` (só na fileira de cima, para 2 pessoas) ou `copa`. Uma sala `equipe` sem ninguém aparece como "em breve".
 - `fileira`: `cima` ou `baixo` (as duas fileiras ficam dos lados do corredor).
 - `largura`: em blocos (opcional).
 

@@ -136,6 +136,7 @@ function montarCena(base) {
     claqueteAberta: claquete,
     jogando: equipe.algumNaAtividade('jogando'),
     servindoCafe: equipe.algumNaAtividade('cafe'),
+    novela: dados ? dados.novela : null,
   };
 }
 
@@ -367,11 +368,20 @@ function agenteEm(clientX, clientY) {
   }
   return melhor;
 }
+// Partes da planta que abrem um painel (o set da novela).
+function areaEm(clientX, clientY) {
+  if (!planta || !dados || !dados.novela) return null;
+  const r = tela.getBoundingClientRect();
+  const x = (clientX - r.left) * (planta.larguraPx / r.width), y = (clientY - r.top) * (planta.alturaPx / r.height);
+  const a = planta.areas.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+  return a ? a.vista : null;
+}
 tela.addEventListener('click', (e) => {
   const id = agenteEm(e.clientX, e.clientY);
-  if (id) paineis.abrir(`agente:${id}`, tela);
+  const vista = id ? `agente:${id}` : areaEm(e.clientX, e.clientY);
+  if (vista) paineis.abrir(vista, tela);
 });
-tela.addEventListener('mousemove', (e) => { tela.style.cursor = agenteEm(e.clientX, e.clientY) ? 'pointer' : ''; });
+tela.addEventListener('mousemove', (e) => { tela.style.cursor = agenteEm(e.clientX, e.clientY) || areaEm(e.clientX, e.clientY) ? 'pointer' : ''; });
 
 // Tamanho da tela mudou (janela redimensionada, celular girado, painel aberto):
 // escolhe a planta de novo e reposiciona os bonecos, sem perder o estado de ninguém.
